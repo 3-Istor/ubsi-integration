@@ -41,6 +41,17 @@ for_professor:
 - question: 'Gestion de la pression marketing et données d’usage : où les attendez-vous dans la cible ?'
   why: Hors scope partiel annoncé, à cadrer.
   answer: null
+- question: Les devis négociés des grands comptes passent-ils par le commercial (Salesforce/CPQ) ou peuvent-ils
+    se faire en ligne (Magento B2B sait gérer des devis négociables) ?
+  why: Sinon deux maîtres du devis (ADR-0006).
+  answer: null
+- question: Une société cliente doit-elle exister dans Salesforce avant d'avoir un compte de facturation Zuora ?
+  why: 'Le connecteur Zuora↔Salesforce relie les comptes par l''ID Salesforce : ça fixe l''ordre des flux (ADR-0005).'
+  answer: null
+- question: Les prospects achetés (ex. fichiers de médecins) sont-ils traités comme des professionnels (opt-out)
+    ou des particuliers (opt-in) ?
+  why: Le régime CNIL diffère et décide des flux de consentement (recherche 02).
+  answer: null
 think_first:
 - id: q1
   question: Un client a un ancien abonnement (ERP legacy) et achète une nouvelle offre (Zuora). Il veut ajouter
