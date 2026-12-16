@@ -1,0 +1,35 @@
+%% Brouillon de travail de l'existant (S0), collé dans la room Excalidraw du groupe le 16/12/2026.
+%% Source de vérité : model/ ; ce fichier sert à itérer vite à la main.
+flowchart TD
+  subgraph DIGITAL["DIGITAL - 3 entités, 3 pratiques"]
+    E1["eCommerce marque A"]
+    E2["eCommerce marque B"]
+    E3["eCommerce marque C"]
+    AD["Adobe Campaign x3<br/>mail de masse, bases faites main"]
+  end
+  subgraph VENTE["VENTE"]
+    CRM["CRM legacy français<br/>+ CPQ light : grille 10 000 lignes"]
+    CPQ1["CPQ legacy 1½<br/>déclinaison 1"]
+    CPQ2["CPQ legacy 1½<br/>déclinaison 2"]
+  end
+  ETL[["ETL - tout en batch"]]
+  subgraph BACK["BACK-OFFICE"]
+    REF[("Référentiel client legacy<br/>doublons, clients + prospects")]
+    ERP1["ERP ligne produit 1"]
+    ERP2["ERP ligne produit 2"]
+    ERP3["ERP ligne produit 3"]
+  end
+  DP[("Data platform<br/>datalake brut + datamarts BI")]
+  E1 -->|commandes - batch| ETL
+  E2 -->|commandes - batch| ETL
+  E3 -->|commandes - batch| ETL
+  CRM <-->|clients, devis - batch journalier| ETL
+  REF <-->|clients - synchro pleine d'anomalies| ETL
+  ETL -->|commandes, clients| ERP1
+  ETL -->|commandes, clients| ERP2
+  ETL -->|commandes, clients| ERP3
+  CPQ1 ==>|ACCÈS DIRECT BDD : brouillon de commande| ERP2
+  CPQ2 ==>|ACCÈS DIRECT BDD : brouillon de commande| ERP3
+  CRM -.->|devis ressaisis à la main dans l'ERP| ERP1
+  ETL -.->|fichiers de cibles ? hypothèse| AD
+  ETL -->|données ERP en vrac + un peu de CRM| DP
