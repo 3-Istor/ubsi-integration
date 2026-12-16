@@ -1,0 +1,131 @@
+# Questions ouvertes. Remplir answer après le prochain cours.
+for_professor:
+- question: 'Le datalake « seule source de la donnée client » : source analytique seulement, ou aussi opérationnelle
+    à côté du référentiel client ?'
+  why: Ça décide qui est maître du client et où passent les flux.
+  answer: null
+- question: 'CPQ : peut-on trancher nous-mêmes entre Salesforce et Zuora ?'
+  why: Salesforce CPQ classique n’est plus vendu aux nouveaux clients ; la réponse change les flux devis → commande.
+  answer: null
+- question: Pendant la transition, les nouvelles offres vont-elles uniquement dans Zuora, et un client legacy peut-il
+    faire un upsell depuis le nouvel eCommerce ou self care ?
+  why: C’est le cœur des états intermédiaires et du routage des commandes.
+  answer: null
+- question: 'Le référentiel produit : faut-il choisir un outil, ou seulement poser la fonction et son maître ?'
+  why: Évite de passer du temps sur un choix non noté.
+  answer: null
+- question: L’ouverture des droits d’accès aux services (après la commande) est-elle dans le périmètre ?
+  why: « Votre compte est actif, je vous envoie l’URL » suppose ce flux.
+  answer: null
+- question: 'Le paiement (carte en ligne, prélèvement B2B) : quel PSP, et est-il dans le périmètre ?'
+  why: Une brique et des flux de plus.
+  answer: null
+- question: 'Pouvez-vous confirmer : socle data sur AWS ? Kafka managé ou non ? Talend = Qlik Talend Cloud ?'
+  why: Passage mal audible dans l’enregistrement ; ça change les connecteurs.
+  answer: null
+- question: Les call centers partenaires travaillent-ils directement dans Salesforce, ou reçoivent-ils des fichiers
+    ?
+  why: Identité externe et flux différents.
+  answer: null
+- question: La cible doit-elle montrer le déploiement multi-pays, ou la France seulement ?
+  why: Peut ajouter une dimension aux états intermédiaires.
+  answer: null
+- question: Dans l’existant affiné, a-t-on le droit de faire des hypothèses (par ex. comment une commande web arrive
+    dans l’ERP) ?
+  why: Plusieurs flux existants ne sont pas décrits.
+  answer: null
+- question: 'Format de rendu : 4 slides strictement, ou une annexe catalogue de flux et de données est-elle bienvenue
+    ? Date et forme de la soutenance ?'
+  why: Le catalogue de flux pourrait porter la « chaîne de liaison » demandée.
+  answer: null
+- question: 'Gestion de la pression marketing et données d’usage : où les attendez-vous dans la cible ?'
+  why: Hors scope partiel annoncé, à cadrer.
+  answer: null
+think_first:
+- id: q1
+  question: Un client a un ancien abonnement (ERP legacy) et achète une nouvelle offre (Zuora). Il veut ajouter
+    un utilisateur à l’ancien. Qui reçoit la demande, et qui l’exécute ?
+  hint: 'Le self care ou Salesforce émet une demande d’avenant ; l’orchestrateur regarde où vit le contrat et route
+    vers l’ERP legacy (via Talend ou une API d’adaptation). Ni Salesforce ni le self care n’ont à savoir quel ERP
+    tient le contrat : c’est tout l’intérêt du frontal.'
+- id: q2
+  question: Un commercial corrige l’adresse d’un client dans Salesforce. Qui est maître ?
+  hint: 'Deux écoles : Salesforce propose, le MDM valide et redistribue (MDM maître de l’identité légale) ; ou on
+    découpe les attributs (le MDM maître du SIREN et de l’adresse légale, Salesforce maître du portefeuille et du
+    segment commercial). Dans les deux cas, un seul écrivain par attribut.'
+- id: q3
+  question: Pourquoi ne pas brancher Magento directement sur l’API de Zuora ?
+  hint: Parce que Zuora ne tient que les nouvelles offres, qu’il arrive par étapes, et qu’il y aura 4 systèmes de
+    facturation pendant des années. Un lien direct recouple le front au calendrier de l’ERP. L’événement « commande
+    payée » + l’orchestrateur absorbent la transition.
+- id: q4
+  question: Le self care doit afficher les factures de 4 systèmes. Appels API en éventail ou copie consolidée ?
+  hint: 'En éventail : le self care tombe dès qu’un ERP est lent ou fermé le week-end. Copie consolidée (golden
+    copy alimentée par Kafka pour Zuora et par Talend pour le legacy), exposée par Apigee : plus robuste, au prix
+    d’un léger décalage.'
+- id: q5
+  question: On achète un fichier de 50 000 médecins. Où l’importer, et que doit-on vérifier avant la première campagne
+    ?
+  hint: Import Talend vers le MDM avec un statut « prospect » et sa source ; rapprochement avec les clients existants
+    ; information des personnes et droit d’opposition via la CMP avant toute activation dans Adobe ou la CDP.
+- id: q6
+  question: Kafka ne garantit l’ordre que dans une partition. Quelle clé pour les événements de commande et d’abonnement
+    ?
+  hint: 'L’identifiant du contrat ou du compte : tous les événements d’un même contrat restent ordonnés. On ajoute
+    un numéro de version et des consommateurs idempotents (« at least once, possibly many »), et on ne fait jamais
+    confiance au seul delta.'
+- id: q7
+  question: 'CPQ Salesforce ou Zuora : quels critères ?'
+  hint: 'Qui vend le plus (commerciaux ou digital) ; le CPQ doit être appelable par API depuis Magento ; cohérence
+    avec le moteur de facturation ; et le fait que Salesforce CPQ classique n’est plus vendu aux nouveaux clients
+    (successeur : Revenue Cloud).'
+- id: q8
+  question: Salesforce a 6 mois de retard. Qu’est-ce qui casse ?
+  hint: 'Si le CRM legacy publie les mêmes événements (devis accepté, compte modifié) via un adaptateur, rien :
+    l’orchestrateur et le MDM ne voient pas la différence. C’est le test de découplage à présenter.'
+- id: q9
+  question: Le prof dit que le datalake sera « la seule source de la donnée client ». Contradiction avec le MDM
+    ?
+  hint: Probablement une source analytique (vision 360, BI, data products) et pas opérationnelle. Le MDM reste maître
+    pour les applications. À faire confirmer.
+difficulties:
+- title: Trois de tout, à fusionner
+  text: 3 eCommerce, 3 CPQ (dont 2 branchés en base), 3 ERP, 3 Adobe, et des clients copiés-collés entre entités.
+    Chaque objet a plusieurs maîtres.
+- title: Deux mondes de facturation pendant 3 à 5 ans
+  text: Les nouvelles offres vont dans Zuora, les anciens abonnements restent dans les ERP legacy. Un même client
+    peut avoir les deux, et ne doit voir qu’un seul espace client.
+- title: L’offre n’a pas de maison
+  text: Le catalogue vit aujourd’hui dans les ERP. Il faut un référentiel produit qui parle aux deux mondes (codes
+    legacy et nouvelles offres).
+- title: 'Le client : identité, prospect, consentement'
+  text: Fusionner des bases cloisonnées, séparer clients et prospects achetés, et être RGPD by design (consentement
+    par finalité, exercice des droits dans tous les systèmes).
+- title: Des projets qui ne doivent pas s’attendre
+  text: 'Salesforce (12-18 mois), Zuora (18 mois puis ≥ 4 ans), MDM, Magento : si l’un glisse, les autres continuent.
+    D’où les façades et les zones tampons.'
+- title: 'Un choix encore ouvert : le CPQ'
+  text: Salesforce ou Zuora ? Il sert aux commerciaux ET au eCommerce, et il doit coller au moteur de facturation.
+- title: Les flux doivent se justifier un par un
+  text: 'Pour chaque trait : quelles données, quelle techno, quel pattern, et comment on passe d’un protocole à
+    l’autre (ex. événement Kafka → appel API Zuora).'
+patterns:
+- pattern: Fédération de référentiels
+  here: 'MDM client : fusionner les clients des 3 entités et les prospects achetés (match & merge).'
+- pattern: Golden copy
+  here: Client, offres et factures diffusés à la fois en événements (Kafka), en API (Apigee) et en fichiers (Talend)
+    selon le consommateur.
+- pattern: Digital front & back APIs
+  here: 'Magento, self care et app n’appellent jamais le legacy en direct : des API dédiées, derrière Apigee.'
+- pattern: Frontal ERP
+  here: 'Une façade unique devant Zuora et les 3 ERP legacy : la migration ERP devient invisible pour les autres
+    streams.'
+- pattern: Orchestrateur métier
+  here: 'La commande : événements de plusieurs sources, routage nouvelles offres / historiques, états complexes.
+    Dans une application, pas dans l’ESB (anti-pattern du cours).'
+- pattern: DataPrep / Datalake & BI
+  here: Ingestion Talend + Kafka vers le datalake AWS, data products churn / ARR.
+- pattern: Change data capture
+  here: Rendre événementiel le référentiel legacy et les ERP sans les modifier.
+- pattern: Errors & recycling
+  here: 'Dead letter queues Kafka, stockage des rejets, outil de rejeu : « it will always fail ».'

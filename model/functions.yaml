@@ -1,0 +1,107 @@
+# Catalogue des fonctions (plan fonctionnel).
+functions:
+- domain: Acquérir
+  function: Gérer les prospects froids (fichiers achetés)
+  current: Référentiel legacy + fichiers à la main
+  target: MDM (statut prospect) + CMP
+  open_question: Où vit un prospect qui n’a jamais acheté ?
+- domain: Acquérir
+  function: Concevoir et lancer des campagnes
+  current: Adobe Campaign ×3
+  target: Adobe Campaign unique
+  open_question: null
+- domain: Acquérir
+  function: Segmenter, scorer, gérer la pression marketing
+  current: Rien (fait à la main)
+  target: CDP
+  open_question: Pression gérée dans la CDP ou dans Salesforce ?
+- domain: Acquérir
+  function: Générer et router les leads digitaux
+  current: eCommerce → batch
+  target: Magento / CDP → Salesforce (événement)
+  open_question: null
+- domain: Vendre
+  function: Vendre en ligne (catalogue, panier, paiement)
+  current: 3 eCommerce
+  target: Magento décliné par marque
+  open_question: Quel PSP pour le paiement ?
+- domain: Vendre
+  function: Gérer comptes, opportunités, prévisions
+  current: CRM legacy
+  target: Salesforce Sales
+  open_question: null
+- domain: Vendre
+  function: Configurer, pricer, faire un devis
+  current: CPQ light + CPQ legacy ×2
+  target: CPQ unique
+  open_question: Salesforce ou Zuora
+- domain: Vendre
+  function: Signer le contrat
+  current: Papier / manuel ?
+  target: Salesforce + e-signature
+  open_question: Hors scope ?
+- domain: Livrer & facturer
+  function: Router la commande vers le bon système
+  current: Ressaisie manuelle dans l’ERP
+  target: Orchestrateur commande
+  open_question: Brique à ajouter (pas dans la cible du prof)
+- domain: Livrer & facturer
+  function: Créer l’abonnement
+  current: ERP ×3
+  target: Zuora (nouvelles offres) / ERP legacy (historiques)
+  open_question: null
+- domain: Livrer & facturer
+  function: Ouvrir les droits d’accès aux services
+  current: Inconnu
+  target: Okta + plateformes de contenu
+  open_question: Dans le périmètre ?
+- domain: Livrer & facturer
+  function: Facturer, encaisser, relancer, résilier
+  current: ERP ×3
+  target: Zuora + ERP legacy
+  open_question: null
+- domain: Servir
+  function: Voir contrats et factures, gérer ses utilisateurs
+  current: Peu ou pas d’espace client
+  target: Self care unifié + app
+  open_question: null
+- domain: Servir
+  function: Traiter réclamations et demandes
+  current: CRM legacy
+  target: Salesforce Service
+  open_question: null
+- domain: Servir
+  function: Renouveler (appels sortants partenaires)
+  current: Équipes par entité
+  target: Salesforce ouvert aux call centers
+  open_question: Licences ou portail partenaire ?
+- domain: Référentiels
+  function: Rapprocher et dédoublonner les clients
+  current: Référentiel legacy (doublons)
+  target: MDM client
+  open_question: null
+- domain: Référentiels
+  function: Décrire l’offre et ses règles
+  current: Dans les ERP
+  target: Référentiel produit
+  open_question: Quel outil ?
+- domain: Référentiels
+  function: Recueillir les consentements, gérer les droits RGPD
+  current: Rien de structuré
+  target: CMP
+  open_question: null
+- domain: Identité
+  function: Authentifier clients et grands comptes fédérés
+  current: Par application
+  target: Okta
+  open_question: null
+- domain: Identité
+  function: Authentifier les collaborateurs
+  current: Par application
+  target: Entra ID
+  open_question: null
+- domain: Piloter
+  function: Suivre ventes, churn, ARR, performance
+  current: Datamarts sur données brutes
+  target: 'Datalake AWS : silver / gold + data products'
+  open_question: Le datalake « seule source de la donnée client » ?

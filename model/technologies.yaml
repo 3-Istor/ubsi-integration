@@ -1,0 +1,214 @@
+# Fiches technos.
+technologies:
+- name: Kafka
+  family: Intégration · événementiel
+  category: Intégration
+  role: Le bus où chaque système publie ce qui lui arrive (commande payée, facture émise, client modifié) sans savoir
+    qui écoute.
+  functions:
+  - Topics découpés en partitions, journal conservé et rejouable
+  - 'Groupes de consommateurs : chaque appli lit à son rythme'
+  - Kafka Connect + CDC (ex. Debezium) pour capter les changements d’une base legacy
+  - Schema Registry pour versionner les formats
+  strengths:
+  - 'Découple en disponibilité et en évolution : l’émetteur ne dépend pas du récepteur'
+  - 'Rejouable : utile pour reconstruire une copie ou corriger après une erreur'
+  - Tient de très gros volumes
+  pitfalls:
+  - 'Ordre garanti seulement dans une partition : choisir la clé (ex. id de contrat)'
+  - 'Livraison « au moins une fois » : consommateurs idempotents obligatoires'
+  - Pas fait pour du question / réponse synchrone
+  - '« Messaging is not for dummies » : ticket d’entrée lourd pour les équipes'
+  news: null
+- name: Apigee
+  family: Intégration · API management (Google Cloud)
+  category: Intégration
+  role: La porte d’entrée unique de tous les appels synchrones, internes et externes (Magento, self care, app, partenaires).
+  functions:
+  - 'Proxy d’API : sécurité OAuth2 / clés / mTLS, quotas'
+  - Versions d’API et catalogue (portail développeurs)
+  - Transformations légères (XML legacy → JSON)
+  - 'Statistiques d’usage : qui consomme quoi'
+  strengths:
+  - Un seul point pour sécuriser et tracer (« connaître les clients de ses services »)
+  - Permet de changer le backend sans changer le contrat d’API
+  pitfalls:
+  - 'N’est pas un orchestrateur : pas de processus métier dedans'
+  - 'Synchrone = couplage de disponibilité : réserver aux vrais besoins temps réel'
+  news: null
+- name: Talend
+  family: Intégration · ETL (Qlik Talend Cloud)
+  category: Intégration
+  role: 'Le camion des gros volumes : alimentation du datalake, échanges de fichiers avec les ERP legacy, réconciliations
+    nocturnes.'
+  functions:
+  - 'Jobs batch : extraire, transformer, charger'
+  - Connecteurs bases, fichiers, SaaS, S3
+  - Qualité de données (profilage, dédoublonnage)
+  - Ordonnancement, reprise sur erreur
+  strengths:
+  - Facile à reprendre pour l’exploitation (on relance un fichier)
+  - Idéal pour la « voiture balai » qui resynchronise ce que les deltas ont raté
+  pitfalls:
+  - 'Latence (heures) : pas pour le parcours client en direct'
+  - Ne pas en faire un ESB qui orchestre le métier
+  news: Depuis le rachat par Qlik, la version gratuite Talend Open Studio est arrêtée (31 janvier 2024) ; l’offre
+    est Qlik Talend Cloud, payante.
+- name: Salesforce
+  family: Métier · CRM (SaaS)
+  category: Métier
+  role: Le CRM unique pour vendre (comptes, opportunités) et servir (tickets, renouvellements), y compris par des
+    call centers partenaires.
+  functions:
+  - 'Sales Cloud : comptes, contacts, opportunités, prévisions'
+  - 'Service Cloud : tickets, file d’attente, base de connaissance'
+  - 'Experience Cloud : portails partenaires et clients'
+  - Platform Events, Change Data Capture, API REST/Bulk
+  strengths:
+  - Écosystème énorme, connecteurs partout
+  - 'Émet des événements natifs : se branche bien sur Kafka'
+  pitfalls:
+  - 'Limites d’appels d’API par jour : ne pas l’interroger en boucle'
+  - Tentation d’en faire le maître de tout (client, produit, contrat)
+  news: Salesforce ne vend plus Salesforce CPQ aux nouveaux clients (« end of sale ») ; son successeur est Revenue
+    Cloud. Pour un nouveau client, « le CPQ de Salesforce » veut donc dire Revenue Cloud.
+- name: Zuora
+  family: Métier · ERP d’abonnement (SaaS)
+  category: Métier
+  role: 'Le moteur des abonnements : souscriptions, avenants, facturation récurrente, paiements, recouvrement.'
+  functions:
+  - Catalogue de plans tarifaires et modèle d’abonnement
+  - Facturation récurrente ou à l’usage
+  - Paiements, relances, résiliation
+  - Zuora CPQ (dans Salesforce), comptabilisation du revenu
+  strengths:
+  - Fait pour la souscription B2B
+  - Son CPQ partage le même modèle de prix que la facturation
+  pitfalls:
+  - Déploiement long (18 mois pour le socle, ≥ 4 ans pour 3 entités)
+  - Ne reprendra pas les abonnements historiques avant longtemps
+  news: null
+- name: Magento
+  family: Métier · eCommerce (Adobe Commerce)
+  category: Métier
+  role: Le site de vente unique, décliné par marque (multi-sites sur un même core).
+  functions:
+  - Multi-sites / multi-boutiques
+  - Catalogue, panier, tunnel de commande
+  - API REST et GraphQL pour un front découplé
+  strengths:
+  - 'Un seul core, N vitrines : la mutualisation voulue'
+  pitfalls:
+  - 'Pensé pour du panier ponctuel : les abonnements et le pricing complexe viennent d’ailleurs (CPQ, Zuora)'
+  news: null
+- name: Adobe Campaign
+  family: Métier · marketing automation
+  category: Métier
+  role: L’outil qui envoie les campagnes (mail, SMS…).
+  functions:
+  - Workflows de campagne, ciblage, envoi
+  - Suivi des ouvertures et clics
+  strengths:
+  - Déjà en place et maîtrisé
+  pitfalls:
+  - Très orienté batch
+  - 'Ne sait pas, seul, unifier un profil client multi-canal : c’est le rôle de la CDP'
+  news: null
+- name: CDP
+  family: Métier · Customer Data Platform (à choisir)
+  category: Métier
+  role: Unifie le comportement d’un client (web, campagnes, achats, usage) pour construire des segments et les activer.
+  functions:
+  - Résolution d’identité marketing
+  - Segments, audiences, activation vers Adobe, pubs
+  - Temps réel sur le comportement web
+  strengths:
+  - Rend le marketing « data-centric » sans toucher au référentiel
+  pitfalls:
+  - 'Ce n’est pas un MDM : pas maître de l’identité légale du client'
+  - Consentements à respecter avant toute activation
+  news: 'Candidats naturels : Adobe Real-Time CDP (même écosystème qu’Adobe Campaign) ou Salesforce Data 360, le
+    nouveau nom de Data Cloud depuis octobre 2025.'
+- name: MDM client
+  family: Métier · Master Data Management (à choisir)
+  category: Référentiel
+  role: Le référentiel qui rapproche et dédoublonne clients et prospects, puis diffuse la meilleure version (golden
+    record).
+  functions:
+  - Match & merge (règles + score)
+  - Gestion des hiérarchies (groupe, filiales, sites)
+  - Workflow de validation (data stewards)
+  - Diffusion du golden record
+  strengths:
+  - Pattern « fédération de référentiels » du cours
+  - Réutilisable à chaque nouvelle acquisition
+  pitfalls:
+  - Le vrai coût, c’est la qualité de donnée et la gouvernance, pas l’outil
+  news: null
+- name: Référentiel produit
+  family: Métier · PIM / catalogue d’offres (à choisir)
+  category: Référentiel
+  role: La maison unique des offres, à brancher sur Magento, le CPQ, Zuora et les ERP legacy.
+  functions:
+  - Modèle d’offre (produit, bundle, options, règles)
+  - Correspondance avec les codes legacy
+  - Publication versionnée
+  strengths:
+  - Supprime la ressaisie et la combinatoire de 10 000 lignes
+  pitfalls:
+  - 'Brique absente aujourd’hui : qui en est propriétaire métier ?'
+  news: null
+- name: CMP
+  family: Métier · gestion des consentements
+  category: Référentiel
+  role: Recueille et diffuse les consentements par finalité, et pilote l’exercice des droits RGPD dans tous les
+    systèmes.
+  functions:
+  - Bannières et préférences, preuve du consentement
+  - Centre de préférences client
+  - Orchestration des demandes d’accès et d’effacement
+  strengths:
+  - « RGPD by design » demandé explicitement
+  pitfalls:
+  - 'Doit être consultée avant chaque envoi : flux temps réel obligatoire'
+  news: null
+- name: Okta
+  family: Identité · clients (CIAM)
+  category: Identité
+  role: L’identité des clients et prospects sur tous les canaux digitaux, avec fédération pour les grands comptes.
+  functions:
+  - Connexion OIDC/SAML, MFA
+  - Fédération avec l’IdP de l’entreprise cliente
+  - Provisioning des utilisateurs (SCIM)
+  strengths:
+  - Un compte client pour toutes les marques
+  pitfalls:
+  - Lier l’identité Okta au golden record client du MDM
+  news: null
+- name: Entra ID
+  family: Identité · collaborateurs (ex-Azure AD)
+  category: Identité
+  role: L’identité des salariés pour Salesforce et les outils internes.
+  functions:
+  - SSO SAML/OIDC
+  - Groupes et rôles
+  - Accès conditionnel
+  strengths:
+  - Déjà standard dans le groupe
+  pitfalls:
+  - 'Les call centers partenaires : identités externes à gérer'
+  news: null
+- name: Datalake AWS
+  family: Data · socle commun (hors programme)
+  category: Data
+  role: 'Le socle data partagé : le programme y fait ingérer ses données et construit ses data products.'
+  functions:
+  - Stockage S3, zones bronze / silver / gold
+  - Datamarts et BI
+  - 'Data products : churn, ARR, nouvelles ventes'
+  strengths:
+  - Existe déjà, stream transverse
+  pitfalls:
+  - 'Pas propriétaire : le programme consomme, il ne décide pas'
+  - Ne doit pas devenir un point d’intégration opérationnel
+  news: null

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programme Commerce : comprendre</title>
+<meta name="claude:search" content="Page d'étude d'un cas d'architecture d'intégration : la refonte du SI commerce B2B d'un groupe multi-entités. Une carte du SI qu'on fait passer de l'existant à la cible, état par état, puis les catalogues des fonctions et des données, une fiche par technologie (Talend, Kafka, Apigee, Okta, Salesforce, Zuora…) et des questions pour réfléchir avant de lire les pistes. Ressemble à une carte d'état-major annotée.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#bfe3ee,#123a4a);--land:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e8f1f4);--mute:light-dark(#4d6470,#9fb6c0);--brown:light-dark(#a8551b,#e39a5e);--mag:light-dark(#d6127e,#ff5fb0);--etl:light-dark(#2f6f8f,#7cc3e2);--red:light-dark(#d02a12,#ff6a50);--card:light-dark(#ffffff,#132a35);--line:light-dark(#d7e2e6,#24414e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--land);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0 0 .5em}
+h1{font-size:clamp(32px,3.6vw,46px)}h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:19px;line-height:1.2}
+p{max-width:70ch}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.small{font-size:14px;color:var(--mute)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:800}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+#top{background:var(--sea)}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,2fr);gap:28px;align-items:start}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.steps button{min-height:44px;padding:8px 14px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:22px;font-weight:600}
+.steps button[aria-pressed=true]{background:var(--ink);color:var(--land)}
+.mapwrap{background:var(--land);border-radius:14px;padding:10px;overflow-x:auto}
+#map{display:block;width:100%;min-width:620px;height:auto}
+#map text{font:600 13.5px Overpass,sans-serif;fill:var(--ink)}
+#map .n rect{fill:var(--card);stroke:var(--ink);stroke-width:1.5}
+#map .n.mw rect{fill:var(--sea);stroke-width:2.5}
+#map .n.new rect{stroke:var(--mag);stroke-width:2.5}
+#map .n.old rect{stroke-dasharray:5 4;fill:light-dark(#efefe6,#1b2c33)}
+#map .n{cursor:pointer;transition:opacity .4s}
+#map .e{fill:none;stroke-width:2.2;transition:opacity .4s}
+#map .dim{opacity:.12}
+#legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:8px}
+#legend i{display:inline-block;width:26px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+#side{background:var(--land);border-radius:14px;padding:16px;margin-top:14px}
+#side h3{margin-bottom:.3em}
+</style>
+<header id="top" class="band">
+ <div class="in hero">
+  <div>
+   <h1>Programme Commerce : passer de 3 SI à une seule plateforme sans tout arrêter</h1>
+   <p>Un groupe B2B (≈ 1 Md€) né de rachats vend des abonnements à des contenus professionnels sous plusieurs marques. Chaque société a gardé son eCommerce, son CPQ et son ERP. Nous jouons l'intégrateur qui répond à l'appel d'offres : <b>dessiner la cible, ses flux, et 1 à 2 états stables intermédiaires</b>.</p>
+   <p class="small">Ce que le prof note : les flux (données transportées, techno d'intégration, chaque rupture de protocole expliquée), et le fait que les projets puissent avancer sans s'attendre.</p>
+   <div class="steps" role="group" aria-label="État du SI">
+    <button id="b0" data-s="0" aria-pressed="true">Existant</button>
+    <button id="b1" data-s="1" aria-pressed="false">État 1 (piste)</button>
+    <button id="b2" data-s="2" aria-pressed="false">État 2 (piste)</button>
+    <button id="b3" data-s="3" aria-pressed="false">Cible</button>
+   </div>
+   <p id="stateTxt"></p>
+   <div id="side"><h3 id="sideT">Touchez une brique</h3><p id="sideD" class="small">pour voir son rôle et les flux qui la touchent dans l'état affiché.</p></div>
+  </div>
+  <div>
+   <div class="mapwrap"><svg id="map" viewBox="0 0 960 580" role="img" aria-label="Carte du SI commerce"></svg></div>
+   <div id="legend">
+    <span><i style="border-color:var(--mag)"></i>API (Apigee)</span>
+    <span><i style="border-color:var(--brown)"></i>Événement (Kafka)</span>
+    <span><i style="border-color:var(--etl)"></i>Batch / fichier (ETL Talend)</span>
+    <span><i style="border-color:var(--red);border-top-style:dashed"></i>Accès direct en base (anti-pattern)</span>
+    <span><i style="border-color:var(--mute);border-top-style:dotted"></i>Identité (OIDC/SAML)</span>
+   </div>
+   <p class="small">Les états 1 et 2 sont des pistes à débattre, pas la réponse. Cadre magenta : apparaît à cet état. Pointillés : en extinction.</p>
+  </div>
+ </div>
+</header>
+
+<style>
+#flows ol{padding-left:1.3em;columns:2 360px;column-gap:36px}
+#flows li{break-inside:avoid;margin-bottom:8px}
+#flows b{font-weight:800}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:10px;color:#fff;margin-right:4px}
+</style>
+<section id="flows" class="band"><div class="in">
+ <h2 id="flowsT">Les flux de l'état affiché</h2>
+ <ol id="flowList"></ol>
+</div></section>
+
+<style>
+#pb{background:var(--ink);color:var(--land)}
+#pb p,#pb li{color:var(--land)}
+.hard{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px 36px;margin-top:20px}
+.hard div{border-top:3px solid var(--mag);padding-top:10px}
+.hard h3{color:var(--land)}
+</style>
+<section id="pb" class="band"><div class="in">
+ <h2>Le problème réduit à l'essentiel</h2>
+ <p>On ne refait pas tout d'un coup : pendant 3 à 5 ans, l'ancien et le nouveau cohabitent en <b>vases communicants</b> (le nouveau prend un périmètre que l'ancien ne traite plus). Ce n'est pas du « dual run ». La question de fond est donc : <b>quelles briques d'intégration posent-on pour que chaque projet puisse remplacer sa pièce sans casser les autres ?</b></p>
+ <div class="hard" id="hard"></div>
+</div></section>
+
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+.filters button{min-height:44px;padding:6px 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.filters button[aria-pressed=true]{border-color:var(--brown);background:var(--brown);color:#fff}
+.chg{color:var(--mag);font-weight:600}
+</style>
+<section id="fn" class="band"><div class="in">
+ <h2>Catalogue des fonctions : qui fait quoi, avant et après</h2>
+ <p>C'est le plan fonctionnel du cours d'urbanisation. Une fonction cible sans brique claire = une brique qui manque. <span class="chg">En rose</span> : ce qui change de propriétaire.</p>
+ <div class="filters" id="fnF"></div>
+ <div class="scroll"><table class="stack"><thead><tr><th>Fonction</th><th>Aujourd'hui</th><th>Cible (proposition)</th><th>À trancher</th></tr></thead><tbody id="fnT"></tbody></table></div>
+</div></section>
+
+<style>#data{background:var(--sea)}#data table{background:var(--land);border-radius:12px}</style>
+<section id="data" class="band"><div class="in">
+ <h2>Catalogue des données : un seul maître écrivain par objet</h2>
+ <p>Principe du cours : chaque donnée a <b>un</b> système qui a le droit de l'écrire ; les autres en ont une copie. Aujourd'hui, presque chaque objet a plusieurs maîtres, et c'est là que naissent les anomalies de synchro.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Objet</th><th>Maître(s) aujourd'hui</th><th>Maître cible</th><th>Consommateurs</th><th>Comment ça circule</th><th>RGPD</th></tr></thead><tbody id="dataT"></tbody></table></div>
+</div></section>
+
+<style>
+.techs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.tc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.tc h3{margin-bottom:2px}
+.tc .fam{font-size:14px;color:var(--brown);font-weight:600;margin-bottom:8px}
+.tc dt{font-weight:800;font-size:14px;margin-top:8px}
+.tc dd{margin:2px 0 0;font-size:15px}
+.tc ul{margin:2px 0 0;padding-left:1.1em;font-size:15px}
+.news{background:light-dark(#fff2f8,#3a1328);border-radius:8px;padding:6px 10px;font-size:14px;margin-top:10px}
+</style>
+<section id="tech" class="band"><div class="in">
+ <h2>Les technos : à quoi elles servent ici, leurs forces, leurs pièges</h2>
+ <p>Trois outils d'intégration sont imposés (Talend, Kafka, Apigee). Le reste, ce sont les briques métier. Tout l'exercice consiste à mettre chaque échange sur le bon tuyau.</p>
+ <div class="filters" id="techF"></div>
+ <div class="techs" id="techL"></div>
+</div></section>
+
+<style>
+#pat .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+#pat .p{border-left:4px solid var(--etl);padding:4px 0 4px 14px}
+#pat .p b{display:block;font-size:17px}
+</style>
+<section id="pat" class="band"><div class="in">
+ <h2>Les patterns du cours, posés sur ce cas</h2>
+ <div class="grid" id="patL"></div>
+</div></section>
+
+<style>
+#think{background:var(--ink);color:var(--land)}
+#think p,#think label{color:var(--land)}
+.q{border-top:1px solid light-dark(#2c4553,#2c4553);padding:16px 0}
+.q h3{color:var(--land)}
+.q textarea{width:100%;min-height:80px;font:16px/1.4 Overpass,sans-serif;padding:10px;border-radius:8px;border:1px solid #4d6470;background:light-dark(#1d3542,#0a161c);color:#e8f1f4}
+.q details{margin-top:8px}
+.q summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#ff8fc4;font-weight:600}
+.q details p{color:#cfe0e6}
+</style>
+<section id="think" class="band"><div class="in">
+ <h2>À vous de réfléchir avant de lire la piste</h2>
+ <p>Écrivez votre réponse, puis ouvrez la piste. Vos réponses restent dans ce navigateur uniquement.</p>
+ <div id="qL"></div>
+</div></section>
+
+<style>#prof ol li{margin-bottom:10px;max-width:80ch}#prof .why{color:var(--mute);font-size:15px}</style>
+<section id="prof" class="band"><div class="in">
+ <h2>Questions à poser au prof, la plus importante d'abord</h2>
+ <ol id="profL"></ol>
+ <p class="small">Sources : transcript du cours du 16/12/2026, slides 52-58 « Principes &amp; patterns d'intégration » v5, cours middleware 1.2 et 2.0, cours urbanisation. Faits récents vérifiés sur les sites des éditeurs (Salesforce, Qlik) en décembre 2026.</p>
+</div></section>
+
+<script>
+const DATA={"S": ["Existant", "État 1", "État 2", "Cible"], "stateTxt": ["Tout passe par des ETL en batch, le CRM est synchronisé une fois par jour, et deux CPQ écrivent directement dans la base des ERP. Il n'y a ni bus d'événements, ni API, ni référentiel produit.", "Piste « poser le système nerveux » : Kafka, Apigee et un MDM client (lecture seule au début) arrivent ; Salesforce démarre sur une entité ; une façade cache les 3 ERP. Côté métier, rien d'autre ne change.", "Piste « nouvelles offres » : référentiel produit, CPQ unique et Zuora ne servent que les nouvelles offres ; l'orchestrateur envoie les nouvelles vers Zuora et les historiques vers les ERP legacy. Magento fusionné, self care unifié.", "Cible : un seul eCommerce décliné par marque, Salesforce pour tous, MDM maître du client, CMP et CDP, Zuora. Les ERP legacy s'éteignent au fil des renouvellements."], "N": [{"id": "ecom3", "l": "eCommerce ×3", "x": 110, "y": 60, "s": [0, 1], "d": "3 instances du même socle, offre modélisée différemment dans chacune."}, {"id": "mag", "l": "Magento (N marques)", "x": 110, "y": 60, "s": [2, 3], "d": "Un seul core Magento, instancié par marque. Ne calcule pas les prix d'abonnement lui-même : il appelle le CPQ via Apigee."}, {"id": "self", "l": "Self care unifié", "x": 290, "y": 60, "s": [2, 3], "d": "Dev spécifique. Un seul espace client multi-marques : contrats, factures, utilisateurs. Il lit des copies (golden copy), il n'appelle pas 4 systèmes de facturation en direct."}, {"id": "app", "l": "App mobile", "x": 470, "y": 60, "s": [3], "d": "iOS + Android, « IA ready » : usage des services et self care. Même API que le self care (front & back API)."}, {"id": "okta", "l": "Okta (clients)", "x": 650, "y": 60, "s": [2, 3], "d": "IdP des clients et prospects, fédération avec l'IdP des grands comptes (SAML/OIDC)."}, {"id": "ad3", "l": "Adobe Campaign ×3", "x": 850, "y": 60, "s": [0, 1], "d": "3 instances, campagnes mail de masse, bases construites à la main."}, {"id": "ad", "l": "Adobe Campaign", "x": 850, "y": 60, "s": [2, 3], "d": "Instance fusionnée. Exécute les campagnes ; la CDP choisit les audiences."}, {"id": "crm", "l": "CRM legacy", "x": 110, "y": 180, "s": [0, 1], "d": "CRM français en fin de vie, CPQ « light » intégré (grille de 10 000 lignes, 18 critères). Synchro batch journalière."}, {"id": "sf", "l": "Salesforce", "x": 290, "y": 180, "s": [1, 2, 3], "d": "CRM unique : vente (comptes, opportunités, devis) et care (tickets, renouvellements). Ouvert aux call centers partenaires. État 1 : une seule entité."}, {"id": "api", "l": "Apigee (API)", "x": 470, "y": 180, "s": [1, 2, 3], "d": "API management interne et externe : sécurité (OAuth, mTLS), quotas, versions, catalogue d'API. Tous les appels synchrones passent ici. Pas de logique métier dedans.", "mw": 1}, {"id": "cpql", "l": "CPQ legacy 1½", "x": 650, "y": 180, "s": [0, 1], "d": "Un socle, deux déclinaisons, branché directement sur la base de 2 ERP : c'est l'anti-pattern « accès direct aux données »."}, {"id": "cpq", "l": "CPQ unique", "x": 650, "y": 180, "s": [2, 3], "d": "Configure, Price, Quote. Salesforce (Revenue Cloud) ou Zuora CPQ : à trancher. Doit être appelable par API depuis Magento ET utilisable par les commerciaux."}, {"id": "cdp", "l": "CDP", "x": 850, "y": 180, "s": [3], "d": "Customer Data Platform : profil unifié (comportement web, campagnes, achats), segments et audiences envoyés à Adobe. Ce n'est pas le référentiel client."}, {"id": "mdm", "l": "MDM client", "x": 110, "y": 300, "s": [1, 2, 3], "d": "Rapproche et dédoublonne (match & merge) clients et prospects des 3 entités, puis diffuse le golden record. État 1 : golden copy en lecture. État 2+ : maître."}, {"id": "orch", "l": "Frontal ERP / commande", "x": 290, "y": 300, "s": [1, 2, 3], "d": "Une seule façade « commande, contrat, facture » devant les ERP. État 1 : simple façade. État 2+ : orchestrateur qui route chaque commande vers Zuora ou l'ERP legacy. C'est la zone tampon qui découple les streams."}, {"id": "kafka", "l": "Kafka (événements)", "x": 470, "y": 300, "s": [1, 2, 3], "d": "Bus d'événements métier : publish/subscribe, rejouable, découplage en disponibilité. L'ordre n'est garanti que dans une partition : la clé d'un événement compte.", "mw": 1}, {"id": "prod", "l": "Référentiel produit", "x": 650, "y": 300, "s": [2, 3], "d": "Seul maître des offres : produits, bundles, règles, codes legacy correspondants. Alimente Magento, CPQ, Zuora et les ERP legacy. N'existe pas aujourd'hui (l'offre vit dans les ERP)."}, {"id": "cmp", "l": "Consentements (CMP)", "x": 850, "y": 300, "s": [2, 3], "d": "Consentements par finalité (prospection, nouveautés, upsell) et exercice des droits RGPD. Diffuse à Adobe, CDP, Salesforce, call centers."}, {"id": "refl", "l": "Réf. client legacy", "x": 110, "y": 420, "s": [0, 1], "d": "Dev spécifique de 10 ans : doublons, clients et prospects mélangés, données cloisonnées par entité."}, {"id": "etl", "l": "Talend (ETL)", "x": 470, "y": 420, "s": [0, 1, 2, 3], "d": "Batch et fichiers : gros volumes, transformations lourdes, alimentation du datalake et des ERP legacy, réconciliation « voiture balai ». Dans l'existant : des ETL sans gouvernance.", "mw": 1}, {"id": "dl", "l": "Datalake AWS", "x": 850, "y": 420, "s": [0, 1, 2, 3], "d": "Existant : datalake brut et quelques datamarts. Cible : bronze, silver, gold et data products du commerce (churn, ARR, nouvelles ventes)."}, {"id": "erp", "l": "ERP legacy ×3", "x": 290, "y": 520, "s": [0, 1, 2, 3], "d": "Un par ligne de produits, devenus du spécifique. Gardent les abonnements historiques 3 à 5 ans, puis s'éteignent."}, {"id": "zuora", "l": "Zuora", "x": 470, "y": 520, "s": [2, 3], "d": "ERP d'abonnement : souscriptions, facturation récurrente, paiements, recouvrement, résiliation pour impayé. Nouvelles offres d'abord."}, {"id": "entra", "l": "Entra ID (salariés)", "x": 850, "y": 520, "s": [2, 3], "d": "IdP des collaborateurs (ex-Azure AD) : SSO vers Salesforce, outils internes."}], "E": [["ecom3", "etl", "etl", "commandes web (batch)", [0, 1]], ["etl", "erp", "etl", "commandes, clients → ERP", [0, 1, 2, 3]], ["crm", "etl", "etl", "clients, devis (journalier)", [0, 1]], ["cpql", "erp", "db", "brouillons de commande en base", [0, 1]], ["refl", "etl", "etl", "clients (synchro avec anomalies)", [0]], ["etl", "ad3", "etl", "fichiers de cibles (faits main)", [0, 1]], ["etl", "dl", "etl", "données ERP et CRM en vrac", [0, 1, 2, 3]], ["refl", "kafka", "evt", "client modifié (capture des changements)", [1]], ["kafka", "mdm", "evt", "changements clients à rapprocher", [1, 2, 3]], ["mdm", "api", "api", "golden record client (lecture)", [1, 2, 3]], ["sf", "api", "api", "lire / créer un client", [1, 2, 3]], ["sf", "kafka", "evt", "devis accepté, compte modifié", [1, 2, 3]], ["kafka", "orch", "evt", "commande à traiter", [1, 2, 3]], ["orch", "etl", "etl", "commande offre historique → ERP", [1, 2, 3]], ["kafka", "dl", "evt", "événements métier (flux continu)", [1, 2, 3]], ["mag", "api", "api", "prix, éligibilité, panier", [2, 3]], ["api", "cpq", "api", "calcul de prix, devis", [2, 3]], ["mag", "kafka", "evt", "commande payée", [2, 3]], ["orch", "zuora", "api", "souscription nouvelle offre", [2, 3]], ["zuora", "kafka", "evt", "abonnement activé, facture émise", [2, 3]], ["etl", "kafka", "etl", "factures legacy publiées (golden copy)", [2, 3]], ["self", "api", "api", "contrats, factures, utilisateurs", [2, 3]], ["prod", "kafka", "evt", "offre publiée / modifiée", [2, 3]], ["kafka", "cpq", "evt", "catalogue d’offres", [2, 3]], ["cmp", "kafka", "evt", "consentement modifié", [2, 3]], ["kafka", "ad", "evt", "audiences, consentements", [2, 3]], ["mdm", "kafka", "evt", "golden record publié", [2, 3]], ["okta", "self", "idp", "connexion client (OIDC)", [2, 3]], ["okta", "mag", "idp", "connexion client (OIDC)", [2, 3]], ["entra", "sf", "idp", "SSO collaborateurs (SAML)", [2, 3]], ["app", "api", "api", "usage des services, self care", [3]], ["kafka", "cdp", "evt", "comportements, achats", [3]], ["cdp", "ad", "api", "segments vers campagnes", [3]]], "FN": [["Acquérir", "Gérer les prospects froids (fichiers achetés)", "Référentiel legacy + fichiers à la main", "MDM (statut prospect) + CMP", "Où vit un prospect qui n’a jamais acheté ?"], ["Acquérir", "Concevoir et lancer des campagnes", "Adobe Campaign ×3", "Adobe Campaign unique", ""], ["Acquérir", "Segmenter, scorer, gérer la pression marketing", "Rien (fait à la main)", "CDP", "Pression gérée dans la CDP ou dans Salesforce ?"], ["Acquérir", "Générer et router les leads digitaux", "eCommerce → batch", "Magento / CDP → Salesforce (événement)", ""], ["Vendre", "Vendre en ligne (catalogue, panier, paiement)", "3 eCommerce", "Magento décliné par marque", "Quel PSP pour le paiement ?"], ["Vendre", "Gérer comptes, opportunités, prévisions", "CRM legacy", "Salesforce Sales", ""], ["Vendre", "Configurer, pricer, faire un devis", "CPQ light + CPQ legacy ×2", "CPQ unique", "Salesforce ou Zuora"], ["Vendre", "Signer le contrat", "Papier / manuel ?", "Salesforce + e-signature", "Hors scope ?"], ["Livrer & facturer", "Router la commande vers le bon système", "Ressaisie manuelle dans l’ERP", "Orchestrateur commande", "Brique à ajouter (pas dans la cible du prof)"], ["Livrer & facturer", "Créer l’abonnement", "ERP ×3", "Zuora (nouvelles offres) / ERP legacy (historiques)", ""], ["Livrer & facturer", "Ouvrir les droits d’accès aux services", "Inconnu", "Okta + plateformes de contenu", "Dans le périmètre ?"], ["Livrer & facturer", "Facturer, encaisser, relancer, résilier", "ERP ×3", "Zuora + ERP legacy", ""], ["Servir", "Voir contrats et factures, gérer ses utilisateurs", "Peu ou pas d’espace client", "Self care unifié + app", ""], ["Servir", "Traiter réclamations et demandes", "CRM legacy", "Salesforce Service", ""], ["Servir", "Renouveler (appels sortants partenaires)", "Équipes par entité", "Salesforce ouvert aux call centers", "Licences ou portail partenaire ?"], ["Référentiels", "Rapprocher et dédoublonner les clients", "Référentiel legacy (doublons)", "MDM client", ""], ["Référentiels", "Décrire l’offre et ses règles", "Dans les ERP", "Référentiel produit", "Quel outil ?"], ["Référentiels", "Recueillir les consentements, gérer les droits RGPD", "Rien de structuré", "CMP", ""], ["Identité", "Authentifier clients et grands comptes fédérés", "Par application", "Okta", ""], ["Identité", "Authentifier les collaborateurs", "Par application", "Entra ID", ""], ["Piloter", "Suivre ventes, churn, ARR, performance", "Datamarts sur données brutes", "Datalake AWS : silver / gold + data products", "Le datalake « seule source de la donnée client » ?"]], "DT": [["Prospect", "Réf. legacy, Adobe ×3, fichiers", "MDM (statut prospect)", "Adobe, CDP, Salesforce", "Kafka + fichiers Talend pour les achats de fichiers", "Oui"], ["Client (entreprise)", "Réf. legacy, CRM, ERP ×3", "MDM : golden record", "Tous", "MDM → Kafka (événement) + Apigee (lecture) + Talend (batch)", "Faible"], ["Contact (personne)", "CRM, ERP, Adobe", "MDM ; Salesforce pour les rôles commerciaux", "Salesforce, Adobe, self care, Okta", "Kafka", "Oui (fort)"], ["Consentement", "Aucun", "CMP", "Adobe, CDP, Salesforce, call centers", "Kafka + contrôle par API avant envoi", "Oui"], ["Offre / produit", "ERP ×3", "Référentiel produit", "Magento, CPQ, Zuora, ERP legacy", "Kafka ; Talend vers les ERP legacy", "Non"], ["Prix / tarif", "ERP, grilles CPQ", "CPQ (règles de prix)", "Magento, Salesforce, Zuora", "Apigee (calcul à la demande)", "Non"], ["Devis", "CPQ ×3", "CPQ / Salesforce", "Orchestrateur, datalake", "Kafka « devis accepté »", "Non"], ["Commande", "eCommerce, CPQ, ressaisie ERP", "Orchestrateur commande", "Zuora, ERP legacy, Salesforce, datalake", "Kafka puis API Zuora ou Talend ERP", "Non"], ["Abonnement / contrat", "ERP ×3", "Zuora (nouvelles offres), ERP legacy (historiques)", "Self care, Salesforce, datalake", "Kafka + golden copy contrats", "Non"], ["Droit d’accès", "Inconnu", "Plateformes de services + Okta", "App, self care", "Kafka « abonnement activé »", "Faible"], ["Facture / paiement", "ERP ×3", "Zuora + ERP legacy", "Self care, Salesforce, datalake", "Kafka (Zuora), Talend (legacy) → golden copy", "Faible"], ["Ticket / réclamation", "CRM legacy", "Salesforce Service", "Datalake, self care", "API, Kafka", "Oui"], ["Interaction marketing", "Adobe ×3", "Adobe + CDP", "Salesforce, datalake", "Connecteur natif, Talend", "Oui"], ["Usage des services", "Hors programme", "Plateformes de services", "CDP, Salesforce (care), datalake", "À définir", "Oui"]], "T": [{"n": "Kafka", "f": "Intégration · événementiel", "k": "Intégration", "r": "Le bus où chaque système publie ce qui lui arrive (commande payée, facture émise, client modifié) sans savoir qui écoute.", "fx": ["Topics découpés en partitions, journal conservé et rejouable", "Groupes de consommateurs : chaque appli lit à son rythme", "Kafka Connect + CDC (ex. Debezium) pour capter les changements d’une base legacy", "Schema Registry pour versionner les formats"], "pro": ["Découple en disponibilité et en évolution : l’émetteur ne dépend pas du récepteur", "Rejouable : utile pour reconstruire une copie ou corriger après une erreur", "Tient de très gros volumes"], "con": ["Ordre garanti seulement dans une partition : choisir la clé (ex. id de contrat)", "Livraison « au moins une fois » : consommateurs idempotents obligatoires", "Pas fait pour du question / réponse synchrone", "« Messaging is not for dummies » : ticket d’entrée lourd pour les équipes"]}, {"n": "Apigee", "f": "Intégration · API management (Google Cloud)", "k": "Intégration", "r": "La porte d’entrée unique de tous les appels synchrones, internes et externes (Magento, self care, app, partenaires).", "fx": ["Proxy d’API : sécurité OAuth2 / clés / mTLS, quotas", "Versions d’API et catalogue (portail développeurs)", "Transformations légères (XML legacy → JSON)", "Statistiques d’usage : qui consomme quoi"], "pro": ["Un seul point pour sécuriser et tracer (« connaître les clients de ses services »)", "Permet de changer le backend sans changer le contrat d’API"], "con": ["N’est pas un orchestrateur : pas de processus métier dedans", "Synchrone = couplage de disponibilité : réserver aux vrais besoins temps réel"]}, {"n": "Talend", "f": "Intégration · ETL (Qlik Talend Cloud)", "k": "Intégration", "r": "Le camion des gros volumes : alimentation du datalake, échanges de fichiers avec les ERP legacy, réconciliations nocturnes.", "fx": ["Jobs batch : extraire, transformer, charger", "Connecteurs bases, fichiers, SaaS, S3", "Qualité de données (profilage, dédoublonnage)", "Ordonnancement, reprise sur erreur"], "pro": ["Facile à reprendre pour l’exploitation (on relance un fichier)", "Idéal pour la « voiture balai » qui resynchronise ce que les deltas ont raté"], "con": ["Latence (heures) : pas pour le parcours client en direct", "Ne pas en faire un ESB qui orchestre le métier"], "nw": "Depuis le rachat par Qlik, la version gratuite Talend Open Studio est arrêtée (31 janvier 2024) ; l’offre est Qlik Talend Cloud, payante."}, {"n": "Salesforce", "f": "Métier · CRM (SaaS)", "k": "Métier", "r": "Le CRM unique pour vendre (comptes, opportunités) et servir (tickets, renouvellements), y compris par des call centers partenaires.", "fx": ["Sales Cloud : comptes, contacts, opportunités, prévisions", "Service Cloud : tickets, file d’attente, base de connaissance", "Experience Cloud : portails partenaires et clients", "Platform Events, Change Data Capture, API REST/Bulk"], "pro": ["Écosystème énorme, connecteurs partout", "Émet des événements natifs : se branche bien sur Kafka"], "con": ["Limites d’appels d’API par jour : ne pas l’interroger en boucle", "Tentation d’en faire le maître de tout (client, produit, contrat)"], "nw": "Salesforce ne vend plus Salesforce CPQ aux nouveaux clients (« end of sale ») ; son successeur est Revenue Cloud. Pour un nouveau client, « le CPQ de Salesforce » veut donc dire Revenue Cloud."}, {"n": "Zuora", "f": "Métier · ERP d’abonnement (SaaS)", "k": "Métier", "r": "Le moteur des abonnements : souscriptions, avenants, facturation récurrente, paiements, recouvrement.", "fx": ["Catalogue de plans tarifaires et modèle d’abonnement", "Facturation récurrente ou à l’usage", "Paiements, relances, résiliation", "Zuora CPQ (dans Salesforce), comptabilisation du revenu"], "pro": ["Fait pour la souscription B2B", "Son CPQ partage le même modèle de prix que la facturation"], "con": ["Déploiement long (18 mois pour le socle, ≥ 4 ans pour 3 entités)", "Ne reprendra pas les abonnements historiques avant longtemps"]}, {"n": "Magento", "f": "Métier · eCommerce (Adobe Commerce)", "k": "Métier", "r": "Le site de vente unique, décliné par marque (multi-sites sur un même core).", "fx": ["Multi-sites / multi-boutiques", "Catalogue, panier, tunnel de commande", "API REST et GraphQL pour un front découplé"], "pro": ["Un seul core, N vitrines : la mutualisation voulue"], "con": ["Pensé pour du panier ponctuel : les abonnements et le pricing complexe viennent d’ailleurs (CPQ, Zuora)"]}, {"n": "Adobe Campaign", "f": "Métier · marketing automation", "k": "Métier", "r": "L’outil qui envoie les campagnes (mail, SMS…).", "fx": ["Workflows de campagne, ciblage, envoi", "Suivi des ouvertures et clics"], "pro": ["Déjà en place et maîtrisé"], "con": ["Très orienté batch", "Ne sait pas, seul, unifier un profil client multi-canal : c’est le rôle de la CDP"]}, {"n": "CDP", "f": "Métier · Customer Data Platform (à choisir)", "k": "Métier", "r": "Unifie le comportement d’un client (web, campagnes, achats, usage) pour construire des segments et les activer.", "fx": ["Résolution d’identité marketing", "Segments, audiences, activation vers Adobe, pubs", "Temps réel sur le comportement web"], "pro": ["Rend le marketing « data-centric » sans toucher au référentiel"], "con": ["Ce n’est pas un MDM : pas maître de l’identité légale du client", "Consentements à respecter avant toute activation"], "nw": "Candidats naturels : Adobe Real-Time CDP (même écosystème qu’Adobe Campaign) ou Salesforce Data 360, le nouveau nom de Data Cloud depuis octobre 2025."}, {"n": "MDM client", "f": "Métier · Master Data Management (à choisir)", "k": "Référentiel", "r": "Le référentiel qui rapproche et dédoublonne clients et prospects, puis diffuse la meilleure version (golden record).", "fx": ["Match & merge (règles + score)", "Gestion des hiérarchies (groupe, filiales, sites)", "Workflow de validation (data stewards)", "Diffusion du golden record"], "pro": ["Pattern « fédération de référentiels » du cours", "Réutilisable à chaque nouvelle acquisition"], "con": ["Le vrai coût, c’est la qualité de donnée et la gouvernance, pas l’outil"]}, {"n": "Référentiel produit", "f": "Métier · PIM / catalogue d’offres (à choisir)", "k": "Référentiel", "r": "La maison unique des offres, à brancher sur Magento, le CPQ, Zuora et les ERP legacy.", "fx": ["Modèle d’offre (produit, bundle, options, règles)", "Correspondance avec les codes legacy", "Publication versionnée"], "pro": ["Supprime la ressaisie et la combinatoire de 10 000 lignes"], "con": ["Brique absente aujourd’hui : qui en est propriétaire métier ?"]}, {"n": "CMP", "f": "Métier · gestion des consentements", "k": "Référentiel", "r": "Recueille et diffuse les consentements par finalité, et pilote l’exercice des droits RGPD dans tous les systèmes.", "fx": ["Bannières et préférences, preuve du consentement", "Centre de préférences client", "Orchestration des demandes d’accès et d’effacement"], "pro": ["« RGPD by design » demandé explicitement"], "con": ["Doit être consultée avant chaque envoi : flux temps réel obligatoire"]}, {"n": "Okta", "f": "Identité · clients (CIAM)", "k": "Identité", "r": "L’identité des clients et prospects sur tous les canaux digitaux, avec fédération pour les grands comptes.", "fx": ["Connexion OIDC/SAML, MFA", "Fédération avec l’IdP de l’entreprise cliente", "Provisioning des utilisateurs (SCIM)"], "pro": ["Un compte client pour toutes les marques"], "con": ["Lier l’identité Okta au golden record client du MDM"]}, {"n": "Entra ID", "f": "Identité · collaborateurs (ex-Azure AD)", "k": "Identité", "r": "L’identité des salariés pour Salesforce et les outils internes.", "fx": ["SSO SAML/OIDC", "Groupes et rôles", "Accès conditionnel"], "pro": ["Déjà standard dans le groupe"], "con": ["Les call centers partenaires : identités externes à gérer"]}, {"n": "Datalake AWS", "f": "Data · socle commun (hors programme)", "k": "Data", "r": "Le socle data partagé : le programme y fait ingérer ses données et construit ses data products.", "fx": ["Stockage S3, zones bronze / silver / gold", "Datamarts et BI", "Data products : churn, ARR, nouvelles ventes"], "pro": ["Existe déjà, stream transverse"], "con": ["Pas propriétaire : le programme consomme, il ne décide pas", "Ne doit pas devenir un point d’intégration opérationnel"]}], "P": [["Fédération de référentiels", "MDM client : fusionner les clients des 3 entités et les prospects achetés (match & merge)."], ["Golden copy", "Client, offres et factures diffusés à la fois en événements (Kafka), en API (Apigee) et en fichiers (Talend) selon le consommateur."], ["Digital front & back APIs", "Magento, self care et app n’appellent jamais le legacy en direct : des API dédiées, derrière Apigee."], ["Frontal ERP", "Une façade unique devant Zuora et les 3 ERP legacy : la migration ERP devient invisible pour les autres streams."], ["Orchestrateur métier", "La commande : événements de plusieurs sources, routage nouvelles offres / historiques, états complexes. Dans une application, pas dans l’ESB (anti-pattern du cours)."], ["DataPrep / Datalake & BI", "Ingestion Talend + Kafka vers le datalake AWS, data products churn / ARR."], ["Change data capture", "Rendre événementiel le référentiel legacy et les ERP sans les modifier."], ["Errors & recycling", "Dead letter queues Kafka, stockage des rejets, outil de rejeu : « it will always fail »."]], "Q": [["q1", "Un client a un ancien abonnement (ERP legacy) et achète une nouvelle offre (Zuora). Il veut ajouter un utilisateur à l’ancien. Qui reçoit la demande, et qui l’exécute ?", "Le self care ou Salesforce émet une demande d’avenant ; l’orchestrateur regarde où vit le contrat et route vers l’ERP legacy (via Talend ou une API d’adaptation). Ni Salesforce ni le self care n’ont à savoir quel ERP tient le contrat : c’est tout l’intérêt du frontal."], ["q2", "Un commercial corrige l’adresse d’un client dans Salesforce. Qui est maître ?", "Deux écoles : Salesforce propose, le MDM valide et redistribue (MDM maître de l’identité légale) ; ou on découpe les attributs (le MDM maître du SIREN et de l’adresse légale, Salesforce maître du portefeuille et du segment commercial). Dans les deux cas, un seul écrivain par attribut."], ["q3", "Pourquoi ne pas brancher Magento directement sur l’API de Zuora ?", "Parce que Zuora ne tient que les nouvelles offres, qu’il arrive par étapes, et qu’il y aura 4 systèmes de facturation pendant des années. Un lien direct recouple le front au calendrier de l’ERP. L’événement « commande payée » + l’orchestrateur absorbent la transition."], ["q4", "Le self care doit afficher les factures de 4 systèmes. Appels API en éventail ou copie consolidée ?", "En éventail : le self care tombe dès qu’un ERP est lent ou fermé le week-end. Copie consolidée (golden copy alimentée par Kafka pour Zuora et par Talend pour le legacy), exposée par Apigee : plus robuste, au prix d’un léger décalage."], ["q5", "On achète un fichier de 50 000 médecins. Où l’importer, et que doit-on vérifier avant la première campagne ?", "Import Talend vers le MDM avec un statut « prospect » et sa source ; rapprochement avec les clients existants ; information des personnes et droit d’opposition via la CMP avant toute activation dans Adobe ou la CDP."], ["q6", "Kafka ne garantit l’ordre que dans une partition. Quelle clé pour les événements de commande et d’abonnement ?", "L’identifiant du contrat ou du compte : tous les événements d’un même contrat restent ordonnés. On ajoute un numéro de version et des consommateurs idempotents (« at least once, possibly many »), et on ne fait jamais confiance au seul delta."], ["q7", "CPQ Salesforce ou Zuora : quels critères ?", "Qui vend le plus (commerciaux ou digital) ; le CPQ doit être appelable par API depuis Magento ; cohérence avec le moteur de facturation ; et le fait que Salesforce CPQ classique n’est plus vendu aux nouveaux clients (successeur : Revenue Cloud)."], ["q8", "Salesforce a 6 mois de retard. Qu’est-ce qui casse ?", "Si le CRM legacy publie les mêmes événements (devis accepté, compte modifié) via un adaptateur, rien : l’orchestrateur et le MDM ne voient pas la différence. C’est le test de découplage à présenter."], ["q9", "Le prof dit que le datalake sera « la seule source de la donnée client ». Contradiction avec le MDM ?", "Probablement une source analytique (vision 360, BI, data products) et pas opérationnelle. Le MDM reste maître pour les applications. À faire confirmer."]], "PR": [["Le datalake « seule source de la donnée client » : source analytique seulement, ou aussi opérationnelle à côté du référentiel client ?", "Ça décide qui est maître du client et où passent les flux."], ["CPQ : peut-on trancher nous-mêmes entre Salesforce et Zuora ?", "Salesforce CPQ classique n’est plus vendu aux nouveaux clients ; la réponse change les flux devis → commande."], ["Pendant la transition, les nouvelles offres vont-elles uniquement dans Zuora, et un client legacy peut-il faire un upsell depuis le nouvel eCommerce ou self care ?", "C’est le cœur des états intermédiaires et du routage des commandes."], ["Le référentiel produit : faut-il choisir un outil, ou seulement poser la fonction et son maître ?", "Évite de passer du temps sur un choix non noté."], ["L’ouverture des droits d’accès aux services (après la commande) est-elle dans le périmètre ?", "« Votre compte est actif, je vous envoie l’URL » suppose ce flux."], ["Le paiement (carte en ligne, prélèvement B2B) : quel PSP, et est-il dans le périmètre ?", "Une brique et des flux de plus."], ["Pouvez-vous confirmer : socle data sur AWS ? Kafka managé ou non ? Talend = Qlik Talend Cloud ?", "Passage mal audible dans l’enregistrement ; ça change les connecteurs."], ["Les call centers partenaires travaillent-ils directement dans Salesforce, ou reçoivent-ils des fichiers ?", "Identité externe et flux différents."], ["La cible doit-elle montrer le déploiement multi-pays, ou la France seulement ?", "Peut ajouter une dimension aux états intermédiaires."], ["Dans l’existant affiné, a-t-on le droit de faire des hypothèses (par ex. comment une commande web arrive dans l’ERP) ?", "Plusieurs flux existants ne sont pas décrits."], ["Format de rendu : 4 slides strictement, ou une annexe catalogue de flux et de données est-elle bienvenue ? Date et forme de la soutenance ?", "Le catalogue de flux pourrait porter la « chaîne de liaison » demandée."], ["Gestion de la pression marketing et données d’usage : où les attendez-vous dans la cible ?", "Hors scope partiel annoncé, à cadrer."]], "hard": [["Trois de tout, à fusionner", "3 eCommerce, 3 CPQ (dont 2 branchés en base), 3 ERP, 3 Adobe, et des clients copiés-collés entre entités. Chaque objet a plusieurs maîtres."], ["Deux mondes de facturation pendant 3 à 5 ans", "Les nouvelles offres vont dans Zuora, les anciens abonnements restent dans les ERP legacy. Un même client peut avoir les deux, et ne doit voir qu’un seul espace client."], ["L’offre n’a pas de maison", "Le catalogue vit aujourd’hui dans les ERP. Il faut un référentiel produit qui parle aux deux mondes (codes legacy et nouvelles offres)."], ["Le client : identité, prospect, consentement", "Fusionner des bases cloisonnées, séparer clients et prospects achetés, et être RGPD by design (consentement par finalité, exercice des droits dans tous les systèmes)."], ["Des projets qui ne doivent pas s’attendre", "Salesforce (12-18 mois), Zuora (18 mois puis ≥ 4 ans), MDM, Magento : si l’un glisse, les autres continuent. D’où les façades et les zones tampons."], ["Un choix encore ouvert : le CPQ", "Salesforce ou Zuora ? Il sert aux commerciaux ET au eCommerce, et il doit coller au moteur de facturation."], ["Les flux doivent se justifier un par un", "Pour chaque trait : quelles données, quelle techno, quel pattern, et comment on passe d’un protocole à l’autre (ex. événement Kafka → appel API Zuora)."]]};
+{
+const S=DATA.S;
+const stateTxt=DATA.stateTxt;
+const N=DATA.N;
+const E=DATA.E;
+const col={api:'var(--mag)',evt:'var(--brown)',etl:'var(--etl)',db:'var(--red)',idp:'var(--mute)'};
+const nm={api:'API',evt:'Kafka',etl:'Talend',db:'Base directe',idp:'Identité'};
+const byId=Object.fromEntries(N.map(n=>[n.id,n]));
+const W=150,H=44,svg=document.getElementById('map');
+let cur=0,sel=null;
+function port(a,b){const dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)*H>Math.abs(dy)*W)return[a.x+Math.sign(dx)*W/2,a.y];return[a.x,a.y+Math.sign(dy)*H/2]}
+function draw(){
+ const s=cur;let h='<defs>'+Object.entries(col).map(([k,c])=>`<marker id="m${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:${c}"/></marker>`).join('')+'</defs>';
+ const es=E.filter(e=>e[4].includes(s));
+ h+=es.map((e,i)=>{const a=byId[e[0]],b=byId[e[1]],p=port(a,b),q=port(b,a);const on=!sel||e[0]===sel||e[1]===sel;return `<path class="e${on?'':' dim'}" d="M${p[0]} ${p[1]}L${q[0]} ${q[1]}" style="stroke:${col[e[2]]}" ${e[2]==='db'?'stroke-dasharray="7 5"':e[2]==='idp'?'stroke-dasharray="2 4"':''} marker-end="url(#m${e[2]})"><title>${e[3]}</title></path>`}).join('');
+ h+=N.filter(n=>n.s.includes(s)).map(n=>{const isNew=s>0&&!n.s.includes(s-1),isOld=(s===3&&n.id==='erp')||(s===1&&['crm','cpql','refl'].includes(n.id));const on=!sel||sel===n.id||es.some(e=>(e[0]===sel&&e[1]===n.id)||(e[1]===sel&&e[0]===n.id));return `<g class="n${n.mw?' mw':''}${isNew?' new':''}${isOld?' old':''}${on?'':' dim'}" data-id="${n.id}" tabindex="0" role="button" aria-label="${n.l}"><rect x="${n.x-W/2}" y="${n.y-H/2}" width="${W}" height="${H}" rx="9"/><text x="${n.x}" y="${n.y+4}" text-anchor="middle">${n.l}</text></g>`}).join('');
+ svg.innerHTML=h;
+ document.getElementById('stateTxt').textContent=stateTxt[s];
+ document.getElementById('flowsT').textContent='Les flux : '+S[s].toLowerCase()+' ('+es.length+')';
+ document.getElementById('flowList').innerHTML=es.map(e=>`<li><span class="tag" style="background:${col[e[2]]}">${nm[e[2]]}</span><b>${byId[e[0]].l}</b> → <b>${byId[e[1]].l}</b> : ${e[3]}</li>`).join('');
+ for(let i=0;i<4;i++)document.getElementById('b'+i).setAttribute('aria-pressed',i===s);
+ side();
+}
+function side(){const t=document.getElementById('sideT'),d=document.getElementById('sideD');if(!sel||!byId[sel].s.includes(cur)){t.textContent='Touchez une brique';d.textContent="pour voir son rôle et les flux qui la touchent dans l'état affiché.";return}const n=byId[sel],k=E.filter(e=>e[4].includes(cur)&&(e[0]===sel||e[1]===sel)).length;t.textContent=n.l;d.textContent=n.d+' ('+k+' flux dans cet état ; touchez-la à nouveau pour tout réafficher.)'}
+document.querySelectorAll('.steps button').forEach(b=>b.addEventListener('click',()=>{cur=+b.dataset.s;draw()}));
+function pick(id){sel=sel===id?null:id;draw()}
+svg.addEventListener('click',ev=>{const g=ev.target.closest('.n');if(g)pick(g.dataset.id)});
+svg.addEventListener('keydown',ev=>{const g=ev.target.closest('.n');if(g&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();pick(g.dataset.id)}});
+
+const hard=DATA.hard;
+document.getElementById('hard').innerHTML=hard.map(h=>`<div><h3>${h[0]}</h3><p>${h[1]}</p></div>`).join('');
+
+const FN=DATA.FN;
+const doms=['Tout',...new Set(FN.map(f=>f[0]))];let fd='Tout';
+function fnDraw(){document.getElementById('fnF').innerHTML=doms.map(d=>`<button data-d="${d}" aria-pressed="${d===fd}">${d}</button>`).join('');document.getElementById('fnT').innerHTML=FN.filter(f=>fd==='Tout'||f[0]===fd).map(f=>`<tr><td><b>${f[1]}</b><br><span class="small">${f[0]}</span></td><td>${f[2]}</td><td class="${f[2].split(' ')[0]===f[3].split(' ')[0]?'':'chg'}">${f[3]}</td><td>${f[4]}</td></tr>`).join('')}
+document.getElementById('fnF').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fd=b.dataset.d;fnDraw()}});
+fnDraw();
+
+const DT=DATA.DT;
+document.getElementById('dataT').innerHTML=DT.map(d=>`<tr><td><b>${d[0]}</b></td><td>${d[1]}</td><td>${d[2]}</td><td>${d[3]}</td><td>${d[4]}</td><td>${d[5]}</td></tr>`).join('');
+
+const T=DATA.T;
+const ks=['Tout',...new Set(T.map(t=>t.k))];let fk='Tout';
+const li=a=>'<ul>'+a.map(x=>`<li>${x}</li>`).join('')+'</ul>';
+function tDraw(){document.getElementById('techF').innerHTML=ks.map(k=>`<button data-k="${k}" aria-pressed="${k===fk}">${k}</button>`).join('');document.getElementById('techL').innerHTML=T.filter(t=>fk==='Tout'||t.k===fk).map(t=>`<article class="tc"><h3>${t.n}</h3><div class="fam">${t.f}</div><p style="margin:0">${t.r}</p><dl><dt>Grandes fonctions</dt><dd>${li(t.fx)}</dd><dt>Forces</dt><dd>${li(t.pro)}</dd><dt>Pièges</dt><dd>${li(t.con)}</dd></dl>${t.nw?`<div class="news">${t.nw}</div>`:''}</article>`).join('')}
+document.getElementById('techF').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fk=b.dataset.k;tDraw()}});
+tDraw();
+
+const P=DATA.P;
+document.getElementById('patL').innerHTML=P.map(p=>`<div class="p"><b>${p[0]}</b>${p[1]}</div>`).join('');
+
+const Q=DATA.Q;
+let saved={};try{saved=JSON.parse(localStorage.getItem('pc-notes')||'{}')}catch(e){}
+document.getElementById('qL').innerHTML=Q.map(q=>`<div class="q"><h3>${q[1]}</h3><label class="small" for="${q[0]}">Votre réponse</label><textarea id="${q[0]}"></textarea><details><summary>Voir une piste</summary><p>${q[2]}</p></details></div>`).join('');
+Q.forEach(q=>{const t=document.getElementById(q[0]);t.value=saved[q[0]]||'';t.addEventListener('input',()=>{saved[q[0]]=t.value;try{localStorage.setItem('pc-notes',JSON.stringify(saved))}catch(e){}})});
+
+const PR=DATA.PR;
+document.getElementById('profL').innerHTML=PR.map(p=>`<li><b>${p[0]}</b><br><span class="why">${p[1]}</span></li>`).join('');
+draw();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programme Commerce : comprendre</title>
+<meta name="claude:search" content="Page d'étude d'un cas d'architecture d'intégration : la refonte du SI commerce B2B d'un groupe multi-entités. Une carte du SI qu'on fait passer de l'existant à la cible, état par état, puis les catalogues des fonctions et des données, une fiche par technologie (Talend, Kafka, Apigee, Okta, Salesforce, Zuora…) et des questions pour réfléchir avant de lire les pistes. Ressemble à une carte d'état-major annotée.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#bfe3ee,#123a4a);--land:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e8f1f4);--mute:light-dark(#4d6470,#9fb6c0);--brown:light-dark(#a8551b,#e39a5e);--mag:light-dark(#d6127e,#ff5fb0);--etl:light-dark(#2f6f8f,#7cc3e2);--red:light-dark(#d02a12,#ff6a50);--card:light-dark(#ffffff,#132a35);--line:light-dark(#d7e2e6,#24414e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--land);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0 0 .5em}
+h1{font-size:clamp(32px,3.6vw,46px)}h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:19px;line-height:1.2}
+p{max-width:70ch}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.small{font-size:14px;color:var(--mute)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:800}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+#top{background:var(--sea)}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,2fr);gap:28px;align-items:start}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.steps button{min-height:44px;padding:8px 14px;border:2px solid var(--ink);background:transparent;color:var(--ink);border-radius:22px;font-weight:600}
+.steps button[aria-pressed=true]{background:var(--ink);color:var(--land)}
+.mapwrap{background:var(--land);border-radius:14px;padding:10px;overflow-x:auto}
+#map{display:block;width:100%;min-width:620px;height:auto}
+#map text{font:600 13.5px Overpass,sans-serif;fill:var(--ink)}
+#map .n rect{fill:var(--card);stroke:var(--ink);stroke-width:1.5}
+#map .n.mw rect{fill:var(--sea);stroke-width:2.5}
+#map .n.new rect{stroke:var(--mag);stroke-width:2.5}
+#map .n.old rect{stroke-dasharray:5 4;fill:light-dark(#efefe6,#1b2c33)}
+#map .n{cursor:pointer;transition:opacity .4s}
+#map .e{fill:none;stroke-width:2.2;transition:opacity .4s}
+#map .dim{opacity:.12}
+#legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:8px}
+#legend i{display:inline-block;width:26px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+#side{background:var(--land);border-radius:14px;padding:16px;margin-top:14px}
+#side h3{margin-bottom:.3em}
+</style>
+<header id="top" class="band">
+ <div class="in hero">
+  <div>
+   <h1>Programme Commerce : passer de 3 SI à une seule plateforme sans tout arrêter</h1>
+   <p>Un groupe B2B (≈ 1 Md€) né de rachats vend des abonnements à des contenus professionnels sous plusieurs marques. Chaque société a gardé son eCommerce, son CPQ et son ERP. Nous jouons l'intégrateur qui répond à l'appel d'offres : <b>dessiner la cible, ses flux, et 1 à 2 états stables intermédiaires</b>.</p>
+   <p class="small">Ce que le prof note : les flux (données transportées, techno d'intégration, chaque rupture de protocole expliquée), et le fait que les projets puissent avancer sans s'attendre.</p>
+   <div class="steps" role="group" aria-label="État du SI">
+    <button id="b0" data-s="0" aria-pressed="true">Existant</button>
+    <button id="b1" data-s="1" aria-pressed="false">État 1 (piste)</button>
+    <button id="b2" data-s="2" aria-pressed="false">État 2 (piste)</button>
+    <button id="b3" data-s="3" aria-pressed="false">Cible</button>
+   </div>
+   <p id="stateTxt"></p>
+   <div id="side"><h3 id="sideT">Touchez une brique</h3><p id="sideD" class="small">pour voir son rôle et les flux qui la touchent dans l'état affiché.</p></div>
+  </div>
+  <div>
+   <div class="mapwrap"><svg id="map" viewBox="0 0 960 580" role="img" aria-label="Carte du SI commerce"></svg></div>
+   <div id="legend">
+    <span><i style="border-color:var(--mag)"></i>API (Apigee)</span>
+    <span><i style="border-color:var(--brown)"></i>Événement (Kafka)</span>
+    <span><i style="border-color:var(--etl)"></i>Batch / fichier (ETL Talend)</span>
+    <span><i style="border-color:var(--red);border-top-style:dashed"></i>Accès direct en base (anti-pattern)</span>
+    <span><i style="border-color:var(--mute);border-top-style:dotted"></i>Identité (OIDC/SAML)</span>
+   </div>
+   <p class="small">Les états 1 et 2 sont des pistes à débattre, pas la réponse. Cadre magenta : apparaît à cet état. Pointillés : en extinction.</p>
+  </div>
+ </div>
+</header>
+
+<style>
+#flows ol{padding-left:1.3em;columns:2 360px;column-gap:36px}
+#flows li{break-inside:avoid;margin-bottom:8px}
+#flows b{font-weight:800}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:10px;color:#fff;margin-right:4px}
+</style>
+<section id="flows" class="band"><div class="in">
+ <h2 id="flowsT">Les flux de l'état affiché</h2>
+ <ol id="flowList"></ol>
+</div></section>
+
+<style>
+#pb{background:var(--ink);color:var(--land)}
+#pb p,#pb li{color:var(--land)}
+.hard{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px 36px;margin-top:20px}
+.hard div{border-top:3px solid var(--mag);padding-top:10px}
+.hard h3{color:var(--land)}
+</style>
+<section id="pb" class="band"><div class="in">
+ <h2>Le problème réduit à l'essentiel</h2>
+ <p>On ne refait pas tout d'un coup : pendant 3 à 5 ans, l'ancien et le nouveau cohabitent en <b>vases communicants</b> (le nouveau prend un périmètre que l'ancien ne traite plus). Ce n'est pas du « dual run ». La question de fond est donc : <b>quelles briques d'intégration posent-on pour que chaque projet puisse remplacer sa pièce sans casser les autres ?</b></p>
+ <div class="hard" id="hard"></div>
+</div></section>
+
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+.filters button{min-height:44px;padding:6px 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.filters button[aria-pressed=true]{border-color:var(--brown);background:var(--brown);color:#fff}
+.chg{color:var(--mag);font-weight:600}
+</style>
+<section id="fn" class="band"><div class="in">
+ <h2>Catalogue des fonctions : qui fait quoi, avant et après</h2>
+ <p>C'est le plan fonctionnel du cours d'urbanisation. Une fonction cible sans brique claire = une brique qui manque. <span class="chg">En rose</span> : ce qui change de propriétaire.</p>
+ <div class="filters" id="fnF"></div>
+ <div class="scroll"><table class="stack"><thead><tr><th>Fonction</th><th>Aujourd'hui</th><th>Cible (proposition)</th><th>À trancher</th></tr></thead><tbody id="fnT"></tbody></table></div>
+</div></section>
+
+<style>#data{background:var(--sea)}#data table{background:var(--land);border-radius:12px}</style>
+<section id="data" class="band"><div class="in">
+ <h2>Catalogue des données : un seul maître écrivain par objet</h2>
+ <p>Principe du cours : chaque donnée a <b>un</b> système qui a le droit de l'écrire ; les autres en ont une copie. Aujourd'hui, presque chaque objet a plusieurs maîtres, et c'est là que naissent les anomalies de synchro.</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Objet</th><th>Maître(s) aujourd'hui</th><th>Maître cible</th><th>Consommateurs</th><th>Comment ça circule</th><th>RGPD</th></tr></thead><tbody id="dataT"></tbody></table></div>
+</div></section>
+
+<style>
+.techs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.tc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.tc h3{margin-bottom:2px}
+.tc .fam{font-size:14px;color:var(--brown);font-weight:600;margin-bottom:8px}
+.tc dt{font-weight:800;font-size:14px;margin-top:8px}
+.tc dd{margin:2px 0 0;font-size:15px}
+.tc ul{margin:2px 0 0;padding-left:1.1em;font-size:15px}
+.news{background:light-dark(#fff2f8,#3a1328);border-radius:8px;padding:6px 10px;font-size:14px;margin-top:10px}
+</style>
+<section id="tech" class="band"><div class="in">
+ <h2>Les technos : à quoi elles servent ici, leurs forces, leurs pièges</h2>
+ <p>Trois outils d'intégration sont imposés (Talend, Kafka, Apigee). Le reste, ce sont les briques métier. Tout l'exercice consiste à mettre chaque échange sur le bon tuyau.</p>
+ <div class="filters" id="techF"></div>
+ <div class="techs" id="techL"></div>
+</div></section>
+
+<style>
+#pat .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+#pat .p{border-left:4px solid var(--etl);padding:4px 0 4px 14px}
+#pat .p b{display:block;font-size:17px}
+</style>
+<section id="pat" class="band"><div class="in">
+ <h2>Les patterns du cours, posés sur ce cas</h2>
+ <div class="grid" id="patL"></div>
+</div></section>
+
+<style>
+#think{background:var(--ink);color:var(--land)}
+#think p,#think label{color:var(--land)}
+.q{border-top:1px solid light-dark(#2c4553,#2c4553);padding:16px 0}
+.q h3{color:var(--land)}
+.q textarea{width:100%;min-height:80px;font:16px/1.4 Overpass,sans-serif;padding:10px;border-radius:8px;border:1px solid #4d6470;background:light-dark(#1d3542,#0a161c);color:#e8f1f4}
+.q details{margin-top:8px}
+.q summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:#ff8fc4;font-weight:600}
+.q details p{color:#cfe0e6}
+</style>
+<section id="think" class="band"><div class="in">
+ <h2>À vous de réfléchir avant de lire la piste</h2>
+ <p>Écrivez votre réponse, puis ouvrez la piste. Vos réponses restent dans ce navigateur uniquement.</p>
+ <div id="qL"></div>
+</div></section>
+
+<style>#prof ol li{margin-bottom:10px;max-width:80ch}#prof .why{color:var(--mute);font-size:15px}</style>
+<section id="prof" class="band"><div class="in">
+ <h2>Questions à poser au prof, la plus importante d'abord</h2>
+ <ol id="profL"></ol>
+ <p class="small">Sources : transcript du cours du 16/12/2026, slides 52-58 « Principes &amp; patterns d'intégration » v5, cours middleware 1.2 et 2.0, cours urbanisation. Faits récents vérifiés sur les sites des éditeurs (Salesforce, Qlik) en décembre 2026.</p>
+</div></section>
+
+<script>
+const DATA=/*__DATA__*/null;
+{
+const S=DATA.S;
+const stateTxt=DATA.stateTxt;
+const N=DATA.N;
+const E=DATA.E;
+const col={api:'var(--mag)',evt:'var(--brown)',etl:'var(--etl)',db:'var(--red)',idp:'var(--mute)'};
+const nm={api:'API',evt:'Kafka',etl:'Talend',db:'Base directe',idp:'Identité'};
+const byId=Object.fromEntries(N.map(n=>[n.id,n]));
+const W=150,H=44,svg=document.getElementById('map');
+let cur=0,sel=null;
+function port(a,b){const dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)*H>Math.abs(dy)*W)return[a.x+Math.sign(dx)*W/2,a.y];return[a.x,a.y+Math.sign(dy)*H/2]}
+function draw(){
+ const s=cur;let h='<defs>'+Object.entries(col).map(([k,c])=>`<marker id="m${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill:${c}"/></marker>`).join('')+'</defs>';
+ const es=E.filter(e=>e[4].includes(s));
+ h+=es.map((e,i)=>{const a=byId[e[0]],b=byId[e[1]],p=port(a,b),q=port(b,a);const on=!sel||e[0]===sel||e[1]===sel;return `<path class="e${on?'':' dim'}" d="M${p[0]} ${p[1]}L${q[0]} ${q[1]}" style="stroke:${col[e[2]]}" ${e[2]==='db'?'stroke-dasharray="7 5"':e[2]==='idp'?'stroke-dasharray="2 4"':''} marker-end="url(#m${e[2]})"><title>${e[3]}</title></path>`}).join('');
+ h+=N.filter(n=>n.s.includes(s)).map(n=>{const isNew=s>0&&!n.s.includes(s-1),isOld=(s===3&&n.id==='erp')||(s===1&&['crm','cpql','refl'].includes(n.id));const on=!sel||sel===n.id||es.some(e=>(e[0]===sel&&e[1]===n.id)||(e[1]===sel&&e[0]===n.id));return `<g class="n${n.mw?' mw':''}${isNew?' new':''}${isOld?' old':''}${on?'':' dim'}" data-id="${n.id}" tabindex="0" role="button" aria-label="${n.l}"><rect x="${n.x-W/2}" y="${n.y-H/2}" width="${W}" height="${H}" rx="9"/><text x="${n.x}" y="${n.y+4}" text-anchor="middle">${n.l}</text></g>`}).join('');
+ svg.innerHTML=h;
+ document.getElementById('stateTxt').textContent=stateTxt[s];
+ document.getElementById('flowsT').textContent='Les flux : '+S[s].toLowerCase()+' ('+es.length+')';
+ document.getElementById('flowList').innerHTML=es.map(e=>`<li><span class="tag" style="background:${col[e[2]]}">${nm[e[2]]}</span><b>${byId[e[0]].l}</b> → <b>${byId[e[1]].l}</b> : ${e[3]}</li>`).join('');
+ for(let i=0;i<4;i++)document.getElementById('b'+i).setAttribute('aria-pressed',i===s);
+ side();
+}
+function side(){const t=document.getElementById('sideT'),d=document.getElementById('sideD');if(!sel||!byId[sel].s.includes(cur)){t.textContent='Touchez une brique';d.textContent="pour voir son rôle et les flux qui la touchent dans l'état affiché.";return}const n=byId[sel],k=E.filter(e=>e[4].includes(cur)&&(e[0]===sel||e[1]===sel)).length;t.textContent=n.l;d.textContent=n.d+' ('+k+' flux dans cet état ; touchez-la à nouveau pour tout réafficher.)'}
+document.querySelectorAll('.steps button').forEach(b=>b.addEventListener('click',()=>{cur=+b.dataset.s;draw()}));
+function pick(id){sel=sel===id?null:id;draw()}
+svg.addEventListener('click',ev=>{const g=ev.target.closest('.n');if(g)pick(g.dataset.id)});
+svg.addEventListener('keydown',ev=>{const g=ev.target.closest('.n');if(g&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();pick(g.dataset.id)}});
+
+const hard=DATA.hard;
+document.getElementById('hard').innerHTML=hard.map(h=>`<div><h3>${h[0]}</h3><p>${h[1]}</p></div>`).join('');
+
+const FN=DATA.FN;
+const doms=['Tout',...new Set(FN.map(f=>f[0]))];let fd='Tout';
+function fnDraw(){document.getElementById('fnF').innerHTML=doms.map(d=>`<button data-d="${d}" aria-pressed="${d===fd}">${d}</button>`).join('');document.getElementById('fnT').innerHTML=FN.filter(f=>fd==='Tout'||f[0]===fd).map(f=>`<tr><td><b>${f[1]}</b><br><span class="small">${f[0]}</span></td><td>${f[2]}</td><td class="${f[2].split(' ')[0]===f[3].split(' ')[0]?'':'chg'}">${f[3]}</td><td>${f[4]}</td></tr>`).join('')}
+document.getElementById('fnF').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fd=b.dataset.d;fnDraw()}});
+fnDraw();
+
+const DT=DATA.DT;
+document.getElementById('dataT').innerHTML=DT.map(d=>`<tr><td><b>${d[0]}</b></td><td>${d[1]}</td><td>${d[2]}</td><td>${d[3]}</td><td>${d[4]}</td><td>${d[5]}</td></tr>`).join('');
+
+const T=DATA.T;
+const ks=['Tout',...new Set(T.map(t=>t.k))];let fk='Tout';
+const li=a=>'<ul>'+a.map(x=>`<li>${x}</li>`).join('')+'</ul>';
+function tDraw(){document.getElementById('techF').innerHTML=ks.map(k=>`<button data-k="${k}" aria-pressed="${k===fk}">${k}</button>`).join('');document.getElementById('techL').innerHTML=T.filter(t=>fk==='Tout'||t.k===fk).map(t=>`<article class="tc"><h3>${t.n}</h3><div class="fam">${t.f}</div><p style="margin:0">${t.r}</p><dl><dt>Grandes fonctions</dt><dd>${li(t.fx)}</dd><dt>Forces</dt><dd>${li(t.pro)}</dd><dt>Pièges</dt><dd>${li(t.con)}</dd></dl>${t.nw?`<div class="news">${t.nw}</div>`:''}</article>`).join('')}
+document.getElementById('techF').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fk=b.dataset.k;tDraw()}});
+tDraw();
+
+const P=DATA.P;
+document.getElementById('patL').innerHTML=P.map(p=>`<div class="p"><b>${p[0]}</b>${p[1]}</div>`).join('');
+
+const Q=DATA.Q;
+let saved={};try{saved=JSON.parse(localStorage.getItem('pc-notes')||'{}')}catch(e){}
+document.getElementById('qL').innerHTML=Q.map(q=>`<div class="q"><h3>${q[1]}</h3><label class="small" for="${q[0]}">Votre réponse</label><textarea id="${q[0]}"></textarea><details><summary>Voir une piste</summary><p>${q[2]}</p></details></div>`).join('');
+Q.forEach(q=>{const t=document.getElementById(q[0]);t.value=saved[q[0]]||'';t.addEventListener('input',()=>{saved[q[0]]=t.value;try{localStorage.setItem('pc-notes',JSON.stringify(saved))}catch(e){}})});
+
+const PR=DATA.PR;
+document.getElementById('profL').innerHTML=PR.map(p=>`<li><b>${p[0]}</b><br><span class="why">${p[1]}</span></li>`).join('');
+draw();
+}
+</script>
+</body>
+</html>

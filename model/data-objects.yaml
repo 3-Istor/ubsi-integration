@@ -1,0 +1,128 @@
+# Catalogue des données. target_master_ids : un seul maître écrivain, sauf partage par périmètre explicite.
+data_objects:
+- object: Prospect
+  current_masters: Réf. legacy, Adobe ×3, fichiers
+  target_master: MDM (statut prospect)
+  target_master_ids:
+  - mdm
+  master_split: null
+  consumers: Adobe, CDP, Salesforce
+  transport: Kafka + fichiers Talend pour les achats de fichiers
+  gdpr: Oui
+- object: Client (entreprise)
+  current_masters: Réf. legacy, CRM, ERP ×3
+  target_master: 'MDM : golden record'
+  target_master_ids:
+  - mdm
+  master_split: null
+  consumers: Tous
+  transport: MDM → Kafka (événement) + Apigee (lecture) + Talend (batch)
+  gdpr: Faible
+- object: Contact (personne)
+  current_masters: CRM, ERP, Adobe
+  target_master: MDM ; Salesforce pour les rôles commerciaux
+  target_master_ids:
+  - mdm
+  master_split: null
+  consumers: Salesforce, Adobe, self care, Okta
+  transport: Kafka
+  gdpr: Oui (fort)
+- object: Consentement
+  current_masters: Aucun
+  target_master: CMP
+  target_master_ids:
+  - cmp
+  master_split: null
+  consumers: Adobe, CDP, Salesforce, call centers
+  transport: Kafka + contrôle par API avant envoi
+  gdpr: Oui
+- object: Offre / produit
+  current_masters: ERP ×3
+  target_master: Référentiel produit
+  target_master_ids:
+  - prod
+  master_split: null
+  consumers: Magento, CPQ, Zuora, ERP legacy
+  transport: Kafka ; Talend vers les ERP legacy
+  gdpr: Non
+- object: Prix / tarif
+  current_masters: ERP, grilles CPQ
+  target_master: CPQ (règles de prix)
+  target_master_ids:
+  - cpq
+  master_split: null
+  consumers: Magento, Salesforce, Zuora
+  transport: Apigee (calcul à la demande)
+  gdpr: Non
+- object: Devis
+  current_masters: CPQ ×3
+  target_master: CPQ / Salesforce
+  target_master_ids:
+  - cpq
+  master_split: null
+  consumers: Orchestrateur, datalake
+  transport: Kafka « devis accepté »
+  gdpr: Non
+- object: Commande
+  current_masters: eCommerce, CPQ, ressaisie ERP
+  target_master: Orchestrateur commande
+  target_master_ids:
+  - orch
+  master_split: null
+  consumers: Zuora, ERP legacy, Salesforce, datalake
+  transport: Kafka puis API Zuora ou Talend ERP
+  gdpr: Non
+- object: Abonnement / contrat
+  current_masters: ERP ×3
+  target_master: Zuora (nouvelles offres), ERP legacy (historiques)
+  target_master_ids:
+  - zuora
+  - erp
+  master_split: 'par périmètre : nouvelles offres → zuora, historiques → erp'
+  consumers: Self care, Salesforce, datalake
+  transport: Kafka + golden copy contrats
+  gdpr: Non
+- object: Droit d’accès
+  current_masters: Inconnu
+  target_master: Plateformes de services + Okta
+  target_master_ids: []
+  master_split: null
+  consumers: App, self care
+  transport: Kafka « abonnement activé »
+  gdpr: Faible
+- object: Facture / paiement
+  current_masters: ERP ×3
+  target_master: Zuora + ERP legacy
+  target_master_ids:
+  - zuora
+  - erp
+  master_split: 'par périmètre : nouvelles offres → zuora, historiques → erp'
+  consumers: Self care, Salesforce, datalake
+  transport: Kafka (Zuora), Talend (legacy) → golden copy
+  gdpr: Faible
+- object: Ticket / réclamation
+  current_masters: CRM legacy
+  target_master: Salesforce Service
+  target_master_ids:
+  - sf
+  master_split: null
+  consumers: Datalake, self care
+  transport: API, Kafka
+  gdpr: Oui
+- object: Interaction marketing
+  current_masters: Adobe ×3
+  target_master: Adobe + CDP
+  target_master_ids:
+  - ad
+  master_split: null
+  consumers: Salesforce, datalake
+  transport: Connecteur natif, Talend
+  gdpr: Oui
+- object: Usage des services
+  current_masters: Hors programme
+  target_master: Plateformes de services
+  target_master_ids: []
+  master_split: null
+  consumers: CDP, Salesforce (care), datalake
+  transport: À définir
+  gdpr: Oui

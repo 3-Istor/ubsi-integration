@@ -1,0 +1,23 @@
+# États stables du SI (le "dessin animé"). S1 et S2 sont des pistes.
+states:
+- id: S0
+  name: Existant
+  description: Tout passe par des ETL en batch, le CRM est synchronisé une fois par jour, et deux CPQ écrivent directement
+    dans la base des ERP. Il n'y a ni bus d'événements, ni API, ni référentiel produit.
+  status: existant
+- id: S1
+  name: État 1
+  description: 'Piste « poser le système nerveux » : Kafka, Apigee et un MDM client (lecture seule au début) arrivent
+    ; Salesforce démarre sur une entité ; une façade cache les 3 ERP. Côté métier, rien d''autre ne change.'
+  status: piste
+- id: S2
+  name: État 2
+  description: 'Piste « nouvelles offres » : référentiel produit, CPQ unique et Zuora ne servent que les nouvelles
+    offres ; l''orchestrateur envoie les nouvelles vers Zuora et les historiques vers les ERP legacy. Magento fusionné,
+    self care unifié.'
+  status: piste
+- id: S3
+  name: Cible
+  description: 'Cible : un seul eCommerce décliné par marque, Salesforce pour tous, MDM maître du client, CMP et
+    CDP, Zuora. Les ERP legacy s''éteignent au fil des renouvellements.'
+  status: cible

@@ -1,0 +1,371 @@
+# Flux d'intégration. pattern/owner à compléter (warnings du harnais).
+flows:
+- id: F01
+  from: ecom3
+  to: etl
+  tech: talend
+  mode: batch
+  data: commandes web (batch)
+  states:
+  - S0
+  - S1
+  pattern: batch & fichier (existant)
+  owner: null
+- id: F02
+  from: etl
+  to: erp
+  tech: talend
+  mode: batch
+  data: commandes, clients → ERP
+  states:
+  - S0
+  - S1
+  - S2
+  - S3
+  pattern: frontal ERP (adaptateur legacy)
+  owner: null
+- id: F03
+  from: crm
+  to: etl
+  tech: talend
+  mode: batch
+  data: clients, devis (journalier)
+  states:
+  - S0
+  - S1
+  pattern: batch & fichier (existant)
+  owner: null
+- id: F04
+  from: cpql
+  to: erp
+  tech: none
+  mode: direct-db
+  data: brouillons de commande en base
+  states:
+  - S0
+  - S1
+  pattern: 'anti-pattern : accès direct aux données'
+  owner: null
+- id: F05
+  from: refl
+  to: etl
+  tech: talend
+  mode: batch
+  data: clients (synchro avec anomalies)
+  states:
+  - S0
+  pattern: batch & fichier (existant)
+  owner: null
+- id: F06
+  from: etl
+  to: ad3
+  tech: talend
+  mode: batch
+  data: fichiers de cibles (faits main)
+  states:
+  - S0
+  - S1
+  pattern: batch & fichier (existant)
+  owner: null
+- id: F07
+  from: etl
+  to: dl
+  tech: talend
+  mode: batch
+  data: données ERP et CRM en vrac
+  states:
+  - S0
+  - S1
+  - S2
+  - S3
+  pattern: datalake & BI
+  owner: null
+- id: F08
+  from: refl
+  to: kafka
+  tech: kafka
+  mode: async
+  data: client modifié (capture des changements)
+  states:
+  - S1
+  pattern: change data capture
+  owner: null
+- id: F09
+  from: kafka
+  to: mdm
+  tech: kafka
+  mode: async
+  data: changements clients à rapprocher
+  states:
+  - S1
+  - S2
+  - S3
+  pattern: fédération de référentiels
+  owner: null
+- id: F10
+  from: mdm
+  to: api
+  tech: apigee
+  mode: sync
+  data: golden record client (lecture)
+  states:
+  - S1
+  - S2
+  - S3
+  pattern: golden copy (API)
+  owner: null
+- id: F11
+  from: sf
+  to: api
+  tech: apigee
+  mode: sync
+  data: lire / créer un client
+  states:
+  - S1
+  - S2
+  - S3
+  pattern: digital front & back APIs
+  owner: null
+- id: F12
+  from: sf
+  to: kafka
+  tech: kafka
+  mode: async
+  data: devis accepté, compte modifié
+  states:
+  - S1
+  - S2
+  - S3
+  pattern: orchestrateur métier (événement source)
+  owner: null
+- id: F13
+  from: kafka
+  to: orch
+  tech: kafka
+  mode: async
+  data: commande à traiter
+  states:
+  - S1
+  - S2
+  - S3
+  pattern: orchestrateur métier
+  owner: null
+- id: F14
+  from: orch
+  to: etl
+  tech: talend
+  mode: batch
+  data: commande offre historique → ERP
+  states:
+  - S1
+  - S2
+  - S3
+  pattern: frontal ERP (adaptateur legacy)
+  owner: null
+- id: F15
+  from: kafka
+  to: dl
+  tech: kafka
+  mode: async
+  data: événements métier (flux continu)
+  states:
+  - S1
+  - S2
+  - S3
+  pattern: datalake & BI
+  owner: null
+- id: F16
+  from: mag
+  to: api
+  tech: apigee
+  mode: sync
+  data: prix, éligibilité, panier
+  states:
+  - S2
+  - S3
+  pattern: digital front & back APIs
+  owner: null
+- id: F17
+  from: api
+  to: cpq
+  tech: apigee
+  mode: sync
+  data: calcul de prix, devis
+  states:
+  - S2
+  - S3
+  pattern: digital front & back APIs
+  owner: null
+- id: F18
+  from: mag
+  to: kafka
+  tech: kafka
+  mode: async
+  data: commande payée
+  states:
+  - S2
+  - S3
+  pattern: orchestrateur métier (événement source)
+  owner: null
+- id: F19
+  from: orch
+  to: zuora
+  tech: apigee
+  mode: sync
+  data: souscription nouvelle offre
+  states:
+  - S2
+  - S3
+  pattern: frontal ERP
+  owner: null
+- id: F20
+  from: zuora
+  to: kafka
+  tech: kafka
+  mode: async
+  data: abonnement activé, facture émise
+  states:
+  - S2
+  - S3
+  pattern: golden copy (événement)
+  owner: null
+- id: F21
+  from: etl
+  to: kafka
+  tech: talend
+  mode: batch
+  data: factures legacy publiées (golden copy)
+  states:
+  - S2
+  - S3
+  pattern: golden copy (fichier → événement)
+  owner: null
+- id: F22
+  from: self
+  to: api
+  tech: apigee
+  mode: sync
+  data: contrats, factures, utilisateurs
+  states:
+  - S2
+  - S3
+  pattern: digital front & back APIs
+  owner: null
+- id: F23
+  from: prod
+  to: kafka
+  tech: kafka
+  mode: async
+  data: offre publiée / modifiée
+  states:
+  - S2
+  - S3
+  pattern: golden copy (événement)
+  owner: null
+- id: F24
+  from: kafka
+  to: cpq
+  tech: kafka
+  mode: async
+  data: catalogue d’offres
+  states:
+  - S2
+  - S3
+  pattern: golden copy (événement)
+  owner: null
+- id: F25
+  from: cmp
+  to: kafka
+  tech: kafka
+  mode: async
+  data: consentement modifié
+  states:
+  - S2
+  - S3
+  pattern: pub/sub
+  owner: null
+- id: F26
+  from: kafka
+  to: ad
+  tech: kafka
+  mode: async
+  data: audiences, consentements
+  states:
+  - S2
+  - S3
+  pattern: pub/sub
+  owner: null
+- id: F27
+  from: mdm
+  to: kafka
+  tech: kafka
+  mode: async
+  data: golden record publié
+  states:
+  - S2
+  - S3
+  pattern: golden copy (événement)
+  owner: null
+- id: F28
+  from: okta
+  to: self
+  tech: oidc-saml
+  mode: sync
+  data: connexion client (OIDC)
+  states:
+  - S2
+  - S3
+  pattern: authentification (fédération)
+  owner: null
+- id: F29
+  from: okta
+  to: mag
+  tech: oidc-saml
+  mode: sync
+  data: connexion client (OIDC)
+  states:
+  - S2
+  - S3
+  pattern: authentification (fédération)
+  owner: null
+- id: F30
+  from: entra
+  to: sf
+  tech: oidc-saml
+  mode: sync
+  data: SSO collaborateurs (SAML)
+  states:
+  - S2
+  - S3
+  pattern: authentification (SSO)
+  owner: null
+- id: F31
+  from: app
+  to: api
+  tech: apigee
+  mode: sync
+  data: usage des services, self care
+  states:
+  - S3
+  pattern: digital front & back APIs
+  owner: null
+- id: F32
+  from: kafka
+  to: cdp
+  tech: kafka
+  mode: async
+  data: comportements, achats
+  states:
+  - S3
+  pattern: dataprep
+  owner: null
+- id: F33
+  from: cdp
+  to: ad
+  tech: apigee
+  mode: sync
+  data: segments vers campagnes
+  states:
+  - S3
+  pattern: dataprep (connecteur natif)
+  owner: null

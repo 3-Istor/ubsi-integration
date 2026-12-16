@@ -1,0 +1,196 @@
+# Briques du SI, existant et cible. states = états où la brique existe.
+applications:
+- id: ecom3
+  name: eCommerce ×3
+  kind: application
+  states:
+  - S0
+  - S1
+  role: 3 instances du même socle, offre modélisée différemment dans chacune.
+- id: mag
+  name: Magento (N marques)
+  kind: application
+  states:
+  - S2
+  - S3
+  role: 'Un seul core Magento, instancié par marque. Ne calcule pas les prix d''abonnement lui-même : il appelle
+    le CPQ via Apigee.'
+- id: self
+  name: Self care unifié
+  kind: application
+  states:
+  - S2
+  - S3
+  role: 'Dev spécifique. Un seul espace client multi-marques : contrats, factures, utilisateurs. Il lit des copies
+    (golden copy), il n''appelle pas 4 systèmes de facturation en direct.'
+- id: app
+  name: App mobile
+  kind: application
+  states:
+  - S3
+  role: 'iOS + Android, « IA ready » : usage des services et self care. Même API que le self care (front & back
+    API).'
+- id: okta
+  name: Okta (clients)
+  kind: application
+  states:
+  - S2
+  - S3
+  role: IdP des clients et prospects, fédération avec l'IdP des grands comptes (SAML/OIDC).
+- id: ad3
+  name: Adobe Campaign ×3
+  kind: application
+  states:
+  - S0
+  - S1
+  role: 3 instances, campagnes mail de masse, bases construites à la main.
+- id: ad
+  name: Adobe Campaign
+  kind: application
+  states:
+  - S2
+  - S3
+  role: Instance fusionnée. Exécute les campagnes ; la CDP choisit les audiences.
+- id: crm
+  name: CRM legacy
+  kind: application
+  states:
+  - S0
+  - S1
+  role: CRM français en fin de vie, CPQ « light » intégré (grille de 10 000 lignes, 18 critères). Synchro batch
+    journalière.
+- id: sf
+  name: Salesforce
+  kind: application
+  states:
+  - S1
+  - S2
+  - S3
+  role: 'CRM unique : vente (comptes, opportunités, devis) et care (tickets, renouvellements). Ouvert aux call centers
+    partenaires. État 1 : une seule entité.'
+- id: api
+  name: Apigee (API)
+  kind: middleware
+  states:
+  - S1
+  - S2
+  - S3
+  role: 'API management interne et externe : sécurité (OAuth, mTLS), quotas, versions, catalogue d''API. Tous les
+    appels synchrones passent ici. Pas de logique métier dedans.'
+- id: cpql
+  name: CPQ legacy 1½
+  kind: application
+  states:
+  - S0
+  - S1
+  role: 'Un socle, deux déclinaisons, branché directement sur la base de 2 ERP : c''est l''anti-pattern « accès
+    direct aux données ».'
+- id: cpq
+  name: CPQ unique
+  kind: application
+  states:
+  - S2
+  - S3
+  role: 'Configure, Price, Quote. Salesforce (Revenue Cloud) ou Zuora CPQ : à trancher. Doit être appelable par
+    API depuis Magento ET utilisable par les commerciaux.'
+- id: cdp
+  name: CDP
+  kind: application
+  states:
+  - S3
+  role: 'Customer Data Platform : profil unifié (comportement web, campagnes, achats), segments et audiences envoyés
+    à Adobe. Ce n''est pas le référentiel client.'
+- id: mdm
+  name: MDM client
+  kind: application
+  states:
+  - S1
+  - S2
+  - S3
+  role: 'Rapproche et dédoublonne (match & merge) clients et prospects des 3 entités, puis diffuse le golden record.
+    État 1 : golden copy en lecture. État 2+ : maître.'
+- id: orch
+  name: Frontal ERP / commande
+  kind: application
+  states:
+  - S1
+  - S2
+  - S3
+  role: 'Une seule façade « commande, contrat, facture » devant les ERP. État 1 : simple façade. État 2+ : orchestrateur
+    qui route chaque commande vers Zuora ou l''ERP legacy. C''est la zone tampon qui découple les streams.'
+- id: kafka
+  name: Kafka (événements)
+  kind: middleware
+  states:
+  - S1
+  - S2
+  - S3
+  role: 'Bus d''événements métier : publish/subscribe, rejouable, découplage en disponibilité. L''ordre n''est garanti
+    que dans une partition : la clé d''un événement compte.'
+- id: prod
+  name: Référentiel produit
+  kind: application
+  states:
+  - S2
+  - S3
+  role: 'Seul maître des offres : produits, bundles, règles, codes legacy correspondants. Alimente Magento, CPQ,
+    Zuora et les ERP legacy. N''existe pas aujourd''hui (l''offre vit dans les ERP).'
+- id: cmp
+  name: Consentements (CMP)
+  kind: application
+  states:
+  - S2
+  - S3
+  role: Consentements par finalité (prospection, nouveautés, upsell) et exercice des droits RGPD. Diffuse à Adobe,
+    CDP, Salesforce, call centers.
+- id: refl
+  name: Réf. client legacy
+  kind: application
+  states:
+  - S0
+  - S1
+  role: 'Dev spécifique de 10 ans : doublons, clients et prospects mélangés, données cloisonnées par entité.'
+- id: etl
+  name: Talend (ETL)
+  kind: middleware
+  states:
+  - S0
+  - S1
+  - S2
+  - S3
+  role: 'Batch et fichiers : gros volumes, transformations lourdes, alimentation du datalake et des ERP legacy,
+    réconciliation « voiture balai ». Dans l''existant : des ETL sans gouvernance.'
+- id: dl
+  name: Datalake AWS
+  kind: application
+  states:
+  - S0
+  - S1
+  - S2
+  - S3
+  role: 'Existant : datalake brut et quelques datamarts. Cible : bronze, silver, gold et data products du commerce
+    (churn, ARR, nouvelles ventes).'
+- id: erp
+  name: ERP legacy ×3
+  kind: application
+  states:
+  - S0
+  - S1
+  - S2
+  - S3
+  role: Un par ligne de produits, devenus du spécifique. Gardent les abonnements historiques 3 à 5 ans, puis s'éteignent.
+- id: zuora
+  name: Zuora
+  kind: application
+  states:
+  - S2
+  - S3
+  role: 'ERP d''abonnement : souscriptions, facturation récurrente, paiements, recouvrement, résiliation pour impayé.
+    Nouvelles offres d''abord.'
+- id: entra
+  name: Entra ID (salariés)
+  kind: application
+  states:
+  - S2
+  - S3
+  role: 'IdP des collaborateurs (ex-Azure AD) : SSO vers Salesforce, outils internes.'

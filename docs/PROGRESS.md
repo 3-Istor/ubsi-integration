@@ -1,0 +1,17 @@
+# Progress
+
+## Fait (16/12/2026)
+- Transcript vérifié du cours, slides extraites (`sources/`).
+- Analyse et specs v0 (`docs/subject/`).
+- Modèle v0 : 24 briques, 33 flux, 4 états (S1 et S2 = pistes), 21 fonctions, 14 objets de données.
+- Harnais : 7 règles bloquantes + 3 warnings, 10 tests. Page d'étude générée depuis le modèle.
+
+## En cours
+- Poser les questions au prof (`model/questions.yaml`, 12 questions classées).
+
+## Prochaine session
+1. Reporter les réponses du prof dans `model/questions.yaml`, puis mettre à jour modèle et ADR.
+2. Affiner l'existant (S0) : flux manquants (commande web → ERP, facture → client).
+3. Business owners des flux (W2).
+4. Rendus Noodle : plateaux S0 → S3 sur le même fond de carte (features Noodle à ajouter, voir `docs/subject/analyse-et-specs-v0.md` §10).
+5. Chaîne de liaison détaillée des flux à rupture de protocole (Kafka → API Zuora, Talend → Kafka).
